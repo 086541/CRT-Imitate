@@ -1,0 +1,308 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{left=2.2cm,right=2.2cm,top=2.5cm,bottom=2.5cm}
+\usepackage{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theequation}{S\arabic{equation}}
+\renewcommand{\thesubsubsection}{\thesubsection.\alph{subsubsection}}
+
+\setlength{\bibsep}{2pt}
+
+\title{\Large\textbf{Supplementary Material}\\[0.5em]
+\large\textbf{Two-Stage Real-Time CRT Simulation via a Neural-Prior-Guided Analytical PSF}\\[0.8em]
+\normalsize Formal Formulation, Literature Grounding, and Comprehensive Evaluation Data\\for the Specification-Constrained Procedural Reference Model}
+
+\author{Sijie Zhao$^{1,2}$ \quad Xinyu Cheng$^{1,2,*}$ \quad Kun Niu$^{1,3}$\\[0.5em]
+{\small $^1$College of Computer Science and Technology, Guizhou University, Guiyang, 550025, Guizhou, China}\\[0.15em]
+{\small $^2$Key Laboratory of Intelligent Medical Image Analysis and Precise Diagnosis of Guizhou Province,}\\
+{\small Guizhou University, Guiyang, 550025, Guizhou, China}\\[0.15em]
+{\small $^3$State Key Laboratory of Public Big Data, Guizhou University, Guiyang, 550025, Guizhou, China}\\[0.25em]
+{\small $^*$Corresponding author. E-mail: \texttt{xycheng@gzu.edu.cn}}}
+\date{}
+
+\providecommand{\bibcommenthead}{}
+\providecommand{\doiurl}[1]{\url{https://doi.org/#1}}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+This supplementary document provides formal mathematical derivations, literature grounding, and machine-readable specification details for the offline procedural reference generator used in the full-frame, $960\times 720$ quantitative benchmark of the main paper. Section~\ref{sec:supp_formulation} derives the five sequential photometric transfer stages that model electron optics and phosphor-screen physics. Section~\ref{sec:supp_table} provides the complete nominal 17-parameter specification, together with classical literature citations and persistent Digital Object Identifiers (DOIs). Section~\ref{sec:supp_scenes} lists complete per-scene ablation metrics and rendered comparisons for the eight independent test patterns (I1--I8). Section~\ref{sec:supp_reproducibility} documents the accompanying machine-readable JSON specification and reproduction pipeline.
+\end{abstract}
+
+\vspace{1em}
+\hrule
+\vspace{1em}
+
+\section{Formal Formulation of the Five Photometric Transfer Stages}\label{sec:supp_formulation}
+
+As discussed in Section~5.2 of the main manuscript, physical cathode-ray tube (CRT) displays cannot serve as pixel-aligned, distortion-free reference targets for full-frame macro evaluation because of fundamental measurement bottlenecks: (i) beating between rolling-shutter exposure and 50/60\,Hz raster scanning; (ii) spatial optical moir\'e interference between microscale phosphor triads and CMOS sensor pixel grids; and (iii) the restricted field of view (FOV) of high-magnification optical microscopes, which limits measurements to millimeter-scale subregions.
+
+To provide a rigorous, deterministic, specification-defined reference target for shader evaluation, the offline procedural reference model ($960\times 720$ output from $320\times 240$ source frames) implements five sequential photometric transfer stages:
+
+\subsection{Stage 1: Input Normalization, Gamma Linearization, and Luma Proxy}
+Given a discrete 240p input frame with 8-bit RGB channels $I_{\rm in} \in \{0, \dots, 255\}^3$, the display signal undergoes a nonlinear cathode-voltage-to-beam-current transformation governed by triode cathode-grid space-charge modulation. This response extends the planar Child--Langmuir $3/2$-power diode law with voltage-dependent emitting-area expansion \cite{weber1964electron,poynton1998rehabilitation}:
+\begin{equation}
+I_{\rm lin} = \left(\frac{I_{\rm in}}{255}\right)^{\gamma_{\rm in}}, \quad \gamma_{\rm in} = 2.40 \label{eq:s_linearization}
+\end{equation}
+where $\gamma_{\rm in}=2.40$ follows ITU-R BT.1886 \cite{itu_bt1886}. The photopic luma proxy $Y \in [0, 1]$ is computed from the canonical Rec.601 luma coefficients \cite{davidoff1980digital,itu_bt601_7}:
+\begin{equation}
+Y = 0.299 R_{\rm lin} + 0.587 G_{\rm lin} + 0.114 B_{\rm lin}
+\end{equation}
+Initial spatial upsampling to the $960\times 720$ raster grid is performed via symmetric bilinear interpolation, simulating the pre-filtering imposed by analog video amplifiers and digital-to-analog converter (DAC) reconstruction bandwidth \cite{mitchell1988reconstruction}.
+
+\subsection{Stage 2: Gaussian Scanlines with Nonlinear Beam Blooming and Deflection Astigmatism}
+The vertical electron-beam profile is governed by a Gaussian charge-density distribution. The effective spot radius expands with beam current because of mutual Coulomb repulsion (space-charge blooming) \cite{weber1964electron,infante1993lorentzian}, while edge deflection introduces parabolic defocus astigmatism caused by nonuniform magnetic-yoke fields \cite{yoshida1973wide}. The vertical standard deviation $\sigma_y$ is parameterized as:
+\begin{equation}
+\sigma_y(Y, y_{\rm norm}) = \left(\sigma_{\rm base} + k_{\rm bloom} Y^{p_{\rm bloom}}\right) \left(1.0 + k_{\rm astig} y_{\rm norm}^2\right)
+\end{equation}
+with the following nominal calibrated values:
+\begin{equation}
+\sigma_{\rm base} = 0.42, \quad k_{\rm bloom} = 0.18, \quad p_{\rm bloom} = 0.82, \quad k_{\rm astig} = 0.12
+\end{equation}
+where $y_{\rm norm} \in [-1, 1]$ is the normalized vertical coordinate relative to the screen center. The vertical scanline attenuation profile $S(y)$ accounts for inter-line photon scatter and baseline phosphor luminescence floor $f_{\rm floor} = 0.15$ \cite{barten1999contrast,lottes2015crt,trogglemonkey2014crtr}:
+\begin{equation}
+S(y) = (1.0 - f_{\rm floor}) \exp\left(-\frac{\Delta y^2}{2 \sigma_y^2}\right) + f_{\rm floor} = 0.85 \exp\left(-\frac{\Delta y^2}{2 \sigma_y^2}\right) + 0.15
+\end{equation}
+where $\Delta y$ is the normalized distance from the current pixel center to the nearest horizontal raster scanline.
+
+\subsection{Stage 3: Trinitron Aperture Grille Phosphor Mask Modulation}
+A high-resolution cylindrical Trinitron aperture grille (Sony Trinitron specification \cite{yoshida1977velocity}) is modeled with a 3-pixel period corresponding to the subpixel phosphor triad. The phase centers of the red, green, and blue stripes are located at $x_{0, c} \in \{1/6, 1/2, 5/6\}$. The spatial transmission profile of each monochromatic phosphor stripe is defined by a normalized Gaussian window across the periodic domain:
+\begin{equation}
+W_c(x) = \exp\left(-\frac{\Delta \phi_c^2}{2 \sigma_{\rm mask}^2}\right), \quad \Delta \phi_c = \min\left(|\phi_x - x_{0, c}|,\, 1.0 - |\phi_x - x_{0, c}|\right), \quad \sigma_{\rm mask} = 0.17
+\end{equation}
+where $\phi_x = \operatorname{mod}(x, 3.0)/3.0 \in [0, 1)$ is the normalized spatial phase within the triad period, and the circular distance $\Delta \phi_c$ ensures $C^1$-continuous shortest-distance periodicity across triad boundaries.
+To simulate light transmission within the phosphor stripes alongside absorption in the nonreflective black-matrix gap \cite{ozawa1974optimum}, the unnormalized spatial mask weight $M_c(x)$ is parameterized by the baseline floor $M_{\rm base}=0.75$ and modulation depth $m_{\rm depth}=0.70$:
+\begin{equation}
+M_c(x) = M_{\rm base} + m_{\rm depth} \cdot \left(\frac{W_c(x)}{\sum_{k \in \{R,G,B\}} W_k(x)}\right) = 0.75 + 0.70 \cdot \hat{W}_c(x)
+\end{equation}
+Note that $M_c(x) \in [0.75, 1.45]$ acts as an unnormalized relative spatial modulation profile that combines baseline transmission with peak stripe boost prior to optical halation and saturation compression, rather than a strict $[0, 1]$ physical transmittance.
+The modulated intermediate emission field is then given by $I_{\rm beam}(x, y, c) = I_{\rm lin}(x, y, c) \cdot S(y) \cdot M_c(x)$.
+
+\subsection{Stage 4: Dual-Layer Optical Halation (Diffuse Scattering and Wide-Field TIR Proxy)}
+Optical halation arises from two distinct optical scattering mechanisms at the phosphor-faceplate interface \cite{compton2003image,yen2006phosphor}:
+\begin{enumerate}\renewcommand{\labelenumi}{\alph{enumi}.}
+    \item \textbf{Near-field crystalline diffuse scattering}: Multiple forward and backward diffuse reflections within the granular phosphor layer and aluminized backing, modeled by a compact 2D Gaussian convolution kernel $\mathcal{G}_{13\times 13}$ ($\sigma_{\rm diff} = 3.2$, relative energy fraction $w_{\rm diff} = 5.0\%$).
+    \item \textbf{Wide-field total internal reflection (TIR) halo proxy}: Light rays propagating into the front faceplate glass panel ($n \approx 1.52$) undergo internal reflections back toward the phosphor screen when exceeding the critical boundary $\theta_c = \arcsin(1/n) \approx 41.1^\circ$ \cite{yen2006phosphor,trogglemonkey2014crtr}. Rather than computing an explicit angle-resolved ray trace or an idealized sharp geometric ring, the procedural reference models this macroscopic energy redistribution using an empirical wide-field 2D Gaussian convolution proxy $\mathcal{G}_{21\times 21}$ ($\sigma_{\rm TIR} = 6.5$, relative energy fraction $w_{\rm TIR} = 2.8\%$), capturing the smooth spatial envelope of internal faceplate scatter.
+\end{enumerate}
+The composite luminous flux is synthesized by linear superposition:
+\begin{equation}
+I_{\rm total} = I_{\rm beam} + 0.050 \cdot \left(\mathcal{G}_{13\times 13, 3.2} * I_{\rm beam}\right) + 0.028 \cdot \left(\mathcal{G}_{21\times 21, 6.5} * I_{\rm beam}\right)
+\end{equation}
+where the discrete 2D Gaussian convolution kernels are normalized to unit DC gain ($\sum_{u, v} \mathcal{G}(u, v) = 1.0$), so that the coefficients $0.050$ and $0.028$ represent relative radiometric energy fractions.
+
+\subsection{Stage 5: Phosphor Quantum Efficiency Saturation and Display Encoding}
+At high electron-current densities, rare-earth and sulfide phosphors in the P22 triad undergo activator ground-state depletion and nonradiative Auger quenching, causing sublinear luminescence saturation \cite{klaassen1987degradation}. This kinetic saturation is modeled by rational tone compression:
+\begin{equation}
+I_{\rm comp} = \frac{I_{\rm total}}{1.0 + k_{\rm sat} I_{\rm total}}, \quad k_{\rm sat} = 0.22
+\end{equation}
+To compensate for aperture-grille mask shading and phosphor saturation attenuation, we apply an empirical compensation gain $G_{\rm comp} = 1.22$ (calibrated to align the overall dynamic range with reference nominal white levels; we note that this is an empirical calibration factor rather than an analytical integral proof of strict radiant flux conservation across arbitrary inputs). Finally, the signal is encoded back to the target display color space using the inverse electro-optical transfer function with nominal display encoding exponent $1/\gamma_{\rm out} = 1/2.40$ (where $\gamma_{\rm out} = 2.40$ matches the reference display EOTF):
+\begin{equation}
+I_{\rm out} = \operatorname{clip}\left(255 \cdot \left[1.22 \cdot \frac{I_{\rm total}}{1.0 + 0.22 I_{\rm total}}\right]^{1/2.40},\, 0,\, 255\right)
+\end{equation}
+
+\section{Exhaustive 17-Parameter Specification and Literature Grounding}\label{sec:supp_table}
+
+Tables~\ref{tab:supp_parameters_part1} and \ref{tab:supp_parameters_part2} tabulate the complete parameterization of the procedural reference model. Specifically, the model is governed by 17 continuous scalar parameters: 10 literature-grounded electro-optical and phosphor physical constants ($\gamma_{\rm in}$, $\sigma_{\rm base}$, $k_{\rm bloom}$, $p_{\rm bloom}$, $k_{\rm astig}$, $P_{\rm grille}$, $\sigma_{\rm mask}$, $\sigma_{\rm diff}$, $\sigma_{\rm TIR}$, $\gamma_{\rm out}$) alongside 7 empirical calibration and procedural modulation settings ($f_{\rm floor}$, $M_{\rm base}$, $m_{\rm depth}$, $w_{\rm diff}$, $w_{\rm TIR}$, $k_{\rm sat}$, $G_{\rm comp}$). Alongside these 17 continuous parameters, the discrete structural execution settings (output grid resolution $960\times 720$, discrete halation convolution kernel window sizes $13\times 13$ and $21\times 21$, bilinear interpolation mode, and canonical Rec.601 luma matrix) complete the deterministic runtime definition provided in the accompanying machine-readable JSON specification.
+
+\medskip\noindent\begin{minipage}{\textwidth}
+\captionof{table}{Parameter specification and literature grounding for Stages 1--3 (Geometry, Signal, Scanning, Grille Mask)}\label{tab:supp_parameters_part1}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\centering\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.1cm}@{}}
+\toprule
+Stage & Parameter Name & Value & Physical Mechanism \& Interpretation & Literature Citation \& Persistent DOI \\
+\midrule
+\textbf{Geometric}      & Output Resolution    & $960\times 720$ & 3$\times$ native integer scaling; minimum grid that avoids aliasing & SMPTE-170M \cite{smpte170m}, TroggleMonkey \cite{trogglemonkey2014crtr} \newline \href{https://doi.org/10.5594/SMPTE.ST170.2004}{\scriptsize\tt 10.5594/SMPTE.ST170.2004} \\
+\textbf{Resampling}     & Input Reconstruction & Bilinear & Low-pass smoothing representing the bandwidth limits of video amplifiers and DACs (\texttt{INTER\_LINEAR}) & Mitchell \& Netravali \cite{mitchell1988reconstruction} \newline \href{https://doi.org/10.1145/378456.378514}{\scriptsize\tt 10.1145/378456.378514} \\
+\midrule
+\textbf{Signal}         & Input Gamma $\gamma_{\rm in}$ & 2.40    & Child--Langmuir voltage-to-beam-current power-law response & ITU-R BT.1886 \cite{itu_bt1886}, Poynton \cite{poynton1998rehabilitation} \newline \href{https://doi.org/10.1117/12.320126}{\scriptsize\tt 10.1117/12.320126} \\
+\textbf{Linearization}  & Luminance Weights    & BT.601          & Canonical studio luma weighting (ITU-R BT.601 / SMPTE-170M) corresponding to nominal NTSC photopic luminous efficiency & Davidoff \cite{davidoff1980digital}, ITU-R BT.601-7 \cite{itu_bt601_7} \newline \href{https://www.itu.int/rec/R-REC-BT.601/en}{\scriptsize\tt ITU-R BT.601} \\
+\midrule
+\textbf{Electron Beam}  & Base Standard Deviation $\sigma_{\rm base}$ & 0.42 & Baseline beam standard deviation ($\mathrm{FWHM} = 2\sqrt{2\ln 2}\,\sigma_{\rm base} \approx 0.989$ at optimal cathode focus) & Weber \cite{weber1964electron}, Compton \cite{compton2003image} \newline \href{https://doi.org/10.1109/PROC.1964.3228}{\scriptsize\tt 10.1109/PROC.1964.3228} \\
+\textbf{Scanning}       & Blooming Gain $k_{\rm bloom}$       & 0.18 & Expansion caused by space-charge Coulomb repulsion & Weber \cite{weber1964electron}, Infante \cite{infante1993lorentzian} \newline \href{https://doi.org/10.1889/1.1984864}{\scriptsize\tt 10.1889/1.1984864} \\
+                        & Blooming Power $p_{\rm bloom}$      & 0.82 & Sublinear empirical power-law expansion with drive voltage & Compton \& Weeks \cite{compton2003image} \newline \href{https://doi.org/10.1117/3.2265079}{\scriptsize\tt 10.1117/3.2265079} \\
+                         & Edge Astigmatism $k_{\rm astig}$    & 0.12 & Parabolic vertical defocusing caused by nonuniform yoke fringe fields & Yoshida et al. \cite{yoshida1973wide} \newline \href{https://doi.org/10.1109/TBTR1.1973.299770}{\scriptsize\tt 10.1109/TBTR1.1973.299770} \\
+                         & Scanline Floor $f_{\rm floor}$       & 0.15 & Scattered photons between scanlines and the phosphor emission floor & Lottes \cite{lottes2015crt}, Barten \cite{barten1999contrast} \newline \href{https://doi.org/10.1117/3.353254}{\scriptsize\tt 10.1117/3.353254} \\
+\midrule
+\textbf{Aperture}       & Grille Period $P_{\rm grille}$ & 3 pixels       & Pitch of a single-gun, three-beam Trinitron aperture grille & Sony Trinitron specification, Yoshida et al. \cite{yoshida1977velocity} \newline \href{https://doi.org/10.1109/TCE.1977.266911}{\scriptsize\tt 10.1109/TCE.1977.266911} \\
+\textbf{Grille Mask}    & Triad Phase Centers  & 1/6, 1/2, 5/6  & Symmetric, equally spaced layout of RGB phosphor stripes & Procedural model definition \\
+                         & Stripe Standard Deviation $\sigma_{\rm mask}$ & 0.17 & Gaussian slit transmission standard deviation ($\mathrm{FWHM} = 2\sqrt{2\ln 2}\,\sigma_{\rm mask}$) that minimizes crosstalk & Yen et al. \cite{yen2006phosphor}, Ozawa \cite{ozawa1974optimum} \newline \href{https://doi.org/10.1201/9781420005233}{\scriptsize\tt 10.1201/9781420005233} \\
+                         & Baseline Mask Weight $M_{\rm base}$     & 0.75 & Baseline weighting of the black-matrix gap; peak mask reaches 1.45 prior to saturation & Ozawa \& Hersh \cite{ozawa1974optimum} \newline \href{https://doi.org/10.1149/1.2401949}{\scriptsize\tt 10.1149/1.2401949} \\
+                        & Modulation Depth $m_{\rm depth}$     & 0.70 & Spatial contrast modulation between phosphors and matrix & Ozawa \& Hersh \cite{ozawa1974optimum}, TroggleMonkey \cite{trogglemonkey2014crtr} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\smallskip
+
+\noindent\begin{minipage}{\textwidth}
+\captionof{table}{Parameter specification and literature grounding for Stages 4--5 (Optical Halation, Phosphor Saturation)}\label{tab:supp_parameters_part2}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.7cm}>{\centering\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.1cm}@{}}
+\toprule
+Stage & Parameter Name & Value & Physical Mechanism \& Interpretation & Literature Citation \& Persistent DOI \\
+\midrule
+\textbf{Optical}        & Diffuse Halation ($\sigma_{\rm diff}, w_{\rm diff}$) & $13\times 13, \sigma=3.2, 5\%$ & Multiple forward and backward diffuse reflections in the phosphor crystal layer & Yen et al. \cite{yen2006phosphor}, Compton \cite{compton2003image} \\
+\textbf{Halation}       & Wide TIR Proxy ($\sigma_{\rm TIR}, w_{\rm TIR}$) & $21\times 21, \sigma=6.5, 2.8\%$ & Wide-field Gaussian proxy for faceplate internal reflection ($n\approx 1.52$) & Yen et al. \cite{yen2006phosphor}, TroggleMonkey \cite{trogglemonkey2014crtr} \\
+\midrule
+\textbf{Phosphor}       & Saturation Factor $k_{\rm sat}$ & 0.22 & Saturation of P22 phosphor quantum efficiency under high current density & Klaassen et al. \cite{klaassen1987degradation} \newline \href{https://doi.org/10.1016/0022-2313(87)90178-5}{\scriptsize\tt 10.1016/\allowbreak0022-\allowbreak2313(87)\allowbreak90178-5} \\
+\textbf{Saturation}     & Compensation Gain $G_{\rm comp}$ & 1.22 & Empirical gain balancing aperture-grille mask shading and saturation attenuation & Radiometric calibration proxy \\
+                        & Encoding Exponent $1/\gamma_{\rm out}$ & 1/2.40 & Inverse electro-optical transfer function for display sRGB/BT.709 encoding ($\gamma_{\rm out} = 2.40$) & ITU-R BT.1886 \cite{itu_bt1886} \newline \href{https://www.itu.int/rec/R-REC-BT.1886/en}{\scriptsize\tt ITU-R BT.1886} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}\par\smallskip
+
+\section{Complete Per-Scene Metrics for the Independent Test Set (I1--I8)}\label{sec:supp_scenes}
+
+Table~\ref{tab:supp_table_a1} lists per-scene results (PSNR, SSIM, $\Delta E_{00}$) across I1--I8 on the RTX 5070 Ti Laptop GPU at $960\times 720$; unlike the 13 offline-fitted PSF parameters, $\text{Exposure}=1.40$ and $\text{Crosstalk}=0.035$ were tuned on I1--I8 to align brightness and subpixel contrast with the reference and fixed across Variants A--D.
+
+\begin{table*}[htbp]
+\caption{Detailed per-scene ablation results for the independent test set (I1--I8) on the NVIDIA GeForce RTX 5070 Ti Laptop GPU (PSNR / SSIM / $\Delta E_{00}$)}\label{tab:supp_table_a1}
+\centering\scriptsize
+\setlength{\tabcolsep}{1.5pt}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.5cm}*{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+Scene & \makecell{Variant A\\16-bit neural} & \makecell{Variant B\\8-bit neural} & \makecell{Variant C\\hierarchical analytical} & \makecell{Variant D\\fixed-gain baseline} \\
+\midrule
+I1 (Grayscale Stairs)     & 19.782/0.96283/5.082 & 19.608/0.96287/5.237 & \textbf{20.378/0.96645/4.598} & 18.345/0.95476/7.386 \\
+I2 (Saturation Gamut)    & 22.278/0.83606/5.492 & 22.078/0.83230/5.691 & \textbf{22.456/0.84382/5.352} & 19.669/0.76033/8.076 \\
+I3 (Nyquist Grid)        & 20.194/0.95773/7.408 & 19.995/0.95687/7.637 & \textbf{20.763/0.96114/6.825} & 18.349/0.95445/9.619 \\
+I4 (Impulse Points)      & 46.036/0.97648/0.043 & 46.008/0.97648/0.043 & \textbf{46.103/0.97649/0.043} & 45.444/0.97692/0.047 \\
+I5 (Low-Luma Ramp)       & 43.249/0.98549/0.443 & 43.315/0.98550/0.441 & \textbf{45.408/0.98604/0.374} & 35.531/0.96879/1.025 \\
+I6 (Full-Color Ramps)    & 24.563/0.84147/3.004 & 24.374/0.84107/3.092 & \textbf{24.976/0.84180/2.823} & 21.535/0.80848/6.118 \\
+I7 (Diagonal Crosshatch) & 20.639/0.91932/6.317 & 20.532/0.91869/6.400 & \textbf{20.866/0.92140/6.153} & 20.081/0.92547/6.765 \\
+I8 (Synthetic Text UI)   & 24.775/0.96271/2.888 & 24.700/0.96237/2.912 & \textbf{24.961/0.96496/2.667} & 23.399/0.95811/4.296 \\
+\midrule
+\textbf{Macro Average}& 27.690/0.93026/3.835 & 27.576/0.92952/3.932 & \textbf{28.239/0.93276/3.604} & 25.294/0.91341/5.417 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Rendered Comparison Panels for I1--I8}\label{sec:supp_scene_renders}
+
+The following render strips provide a visual companion to Table~\ref{tab:supp_table_a1}. Within each strip, the same test pattern is shown for Variants A--D from left to right.
+
+\begin{figure}[H]
+\centering
+\begin{tabular}{@{}>{\centering\arraybackslash}p{0.475\textwidth}@{\hspace{0.025\textwidth}}>{\centering\arraybackslash}p{0.475\textwidth}@{}}
+\textbf{I1: Grayscale Stairs}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I1_I1_Grayscale_Stairs.png}
+& \textbf{I2: Saturation Gamut}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I2_I2_Saturation_Gamut.png} \\
+\textbf{I3: Nyquist Grid}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I3_I3_Nyquist_Grid.png}
+& \textbf{I4: Impulse Points}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I4_I4_Impulse_Points.png} \\
+\textbf{I5: Low-Luminance Ramp}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I5_I5_Low_Luminance_Ramp.png}
+& \textbf{I6: Full-Color Ramps}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I6_I6_Full_Color_Ramps.png} \\
+\textbf{I7: Diagonal Crosshatch}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I7_I7_Diagonal_Crosshatch.png}
+& \textbf{I8: Synthetic Text UI}\par\vspace{1pt}\includegraphics[width=\linewidth]{figures/strip_I8_I8_Synthetic_Text_UI.png}
+\end{tabular}
+\caption{Rendered comparisons for independent test patterns I1--I8. Within each strip, Variants A--D appear from left to right.}\label{fig:supp_renders_i1_i8}
+\end{figure}
+
+\section{Machine-Readable Specification and Reproducibility}\label{sec:supp_reproducibility}
+
+To guarantee full reproducibility, avoid opaque parameter selection, and support third-party verification, all procedural configurations, software dependencies, and compiled shader assets are strictly version-controlled with cryptographic validation checksums.
+
+\subsection{Procedural Reference Generation and Error Metric Formulation}
+The forward generation of the specification-informed reference image is parameterized by the configuration file \texttt{crt\_reference\_spec.json}:
+\begin{verbatim}
+python generate_reference.py --input test_scene_240p.png \
+                             --config crt_reference_spec.json \
+                             --output reference_960x720.png
+\end{verbatim}
+For all full-frame quality comparisons (Tables~3, 5, and 6 in the main paper, and Table~\ref{tab:supp_table_a1} herein), pixel-domain fidelity is quantified via Peak Signal-to-Noise Ratio (PSNR), Structural Similarity (SSIM), and CIEDE2000 color difference ($\Delta E_{00}$). In normalized floating-point color space ($I \in [0, 1]^3$), the Mean Squared Error (MSE), Root Mean Square Error (RMSE), and PSNR satisfy the exact monotonic correspondence:
+\begin{equation}
+\mathrm{MSE} = \frac{1}{3 W H} \sum_{c=1}^3 \sum_{x=1}^W \sum_{y=1}^H \left( I_{\rm test}(x, y, c) - I_{\rm ref}(x, y, c) \right)^2, \quad \mathrm{RMSE} = \sqrt{\mathrm{MSE}},
+\end{equation}
+\begin{equation}
+\mathrm{PSNR} = 10 \log_{10}\left( \frac{1.0}{\mathrm{MSE}} \right) = -20 \log_{10}(\mathrm{RMSE}).
+\end{equation}
+Because PSNR is a strictly monotonic logarithmic transformation of RMSE, reporting PSNR preserves identical ranking information while providing enhanced resolution for subtle differences in high-fidelity reconstructions.
+
+\subsection{Software Dependencies and Reproduction Environment}
+The benchmark and evaluation pipeline was verified under the software versions summarized in Table~\ref{tab:supp_env_versions}.
+
+\begin{table}[htbp]
+\caption{Software execution environment and core dependencies}\label{tab:supp_env_versions}
+\centering\footnotesize
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llp{7.0cm}@{}}
+\toprule
+Component & Version & Purpose \\
+\midrule
+Operating System & Windows 11 Home 64-bit (Build 26100) & Host evaluation platform \\
+Python & 3.10.6 & Execution runtime for offline modeling and benchmarks \\
+PyTorch & 2.4.0+cpu & Multilayer perceptron forward inference and dataset extraction \\
+ModernGL & 5.12.0 & OpenGL 3.3 offscreen rendering and hardware timer query harness \\
+NumPy / SciPy & 2.2.6 / 1.15.3 & Numerical evaluation, TRF least-squares optimization, and metrics \\
+RetroArch & 1.22.2 (Git 69a4f0e) & Baseline validation frontend under Vulkan 1.3 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Shader Assets, Checkpoint Provenance, and Validation Checksums}
+{\sloppy To ensure end-to-end data integrity from the 13 parameters of Table~1 to the real-time shaders, Table~\ref{tab:supp_checksums} documents the SHA-256 cryptographic checksums of all core artifacts. For the external baseline comparisons in Table~4, official RetroArch GLSL presets are executed directly in ModernGL: CRT-Guest-Dr-Venom uses the 11-pass chain from \texttt{crt-guest-\allowbreak dr-venom.glslp}, CRT-Royale uses the 12-pass chain from \texttt{crt-royale.glslp}, and CRT-Lottes uses the single-pass \texttt{crt-lottes.glslp}, all obtained from the standard \texttt{libretro/\allowbreak glsl-shaders} repository. All shader sources, multi-resolution timing harnesses (\texttt{benchmark\_gl\_timer\_query.py}), and raw benchmark records are maintained in the project replication repository for independent audit.\par}
+
+\begin{table}[htbp]
+\caption{Cryptographic SHA-256 checksums for neural checkpoints, parameter archives, and shader assets}\label{tab:supp_checksums}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Asset & Path & SHA-256 Checksum \\
+\midrule
+Parameter Archive & \texttt{checkpoints/hierarchical\_empirical\_params.json} & \texttt{3bab15dc20283c8950ca37b1ba4940b0bea578c6fcef7bbe7cfcfc95abeafd24} \\
+Neural Student & \texttt{checkpoints/student\_psf\_model.pth} & \texttt{9320d04aa1af57ea503ba50bddae7d5f3a95a44e34a4ebd83db10c755cfdb90f} \\
+Reference Spec & \texttt{crt\_reference\_spec.json} & \texttt{457fe6caa94baf5bc86e8f9700a16de5e98bbcfaa6fc644e9d8aa18b9e4ba131} \\
+Pass 0 Shader & \texttt{shaders/crt-hierarchical-downsample-pass0.slang} & \texttt{84f1447d3f650355d50b7f632c7e3707a7a07cfab06a350ccdfe09cf011a4007} \\
+Pass 1 Shader & \texttt{shaders/crt-hierarchical-downsample-pass1.slang} & \texttt{ed3a49224c41c2b9d2a40cffe7d27df8d1278f647d0a166516eee0c905e4474d} \\
+PSF Closed Form & \texttt{shaders/hierarchical\_empirical\_psf.slang\_inc} & \texttt{14f6c526f3341408783f9cf3010a2795146af4d64b031b7b2733d89d8c0c9a0f} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{One-Click Reproduction Commands}
+All empirical fittings, benchmarks, and multi-platform data tables can be independently audited via the following entry points:
+\begin{verbatim}
+# 1. Calibrate 13-parameter analytical PSF from neural manifold (Table 1):
+python fit_empirical.py
+
+# 2. Multi-resolution off-screen OpenGL GPU Timer Query benchmark (Table 4):
+python reproduction/scripts/benchmark_gl_timer_query.py
+
+# 3. Steady-state 4K UHD GPU timing and Pass 0/1 breakdown (Table 2):
+python reproduction/scripts/benchmark_4k_timing.py
+
+# 4. Comprehensive manuscript numerical consistency audit (243 assertions):
+python reproduction/scripts/verify_paper_consistency.py
+\end{verbatim}
+
+\bibliographystyle{sn-mathphys-num}
+\bibliography{references}
+
+\end{document}
+

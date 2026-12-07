@@ -1,0 +1,58 @@
+﻿# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments & package managers
+.env
+venv/
+env/
+node_modules/
+_retroarch_test/
+
+# Large datasets & raw captures (exceed GitHub 100 MB limit; host via Releases / Zenodo)
+dataset/images/
+dataset/hex_samples/
+dataset/crt_dataset_32x32.npz
+
+# Bundled third-party GPLv3 binaries (users should install ShaderGlass separately)
+ShaderGlass/
+
+# Manuscript submission archives, drafts & LaTeX build intermediates
+paper_documents/archive/
+paper_documents/Submission_Ready/
+paper_documents/paper_springer/TVC_Submission_Package/
+paper_documents/paper_springer/tmp/
+paper_documents/**/*.zip
+paper_documents/**/*.aux
+paper_documents/**/*.bbl
+paper_documents/**/*.blg
+paper_documents/**/*.out
+paper_documents/**/*.synctex.gz
+paper_documents/paper_springer/check_page_*.png
+paper_documents/paper_springer/fixed_page_*.png
+paper_documents/paper_springer/page-*.png
+paper_documents/paper_springer/tmp_*.png
+
+# Temporary renders, debugging screenshots & review artifacts
+/renders/
+reproduction/data/stimuli/
+reproduction/data/benchmarks/independent/
+pet-*.png
+crop-*.png
+review_report_full.md
+TRAINING_LOG.md
+tmp_pdf_recheck/
+*_review.txt
+report_recheck*.txt
+paper_latest.txt
+ra_help.txt
+reproduction/scripts/generate_fig5_original.py
+
+# IDE & OS generated files
+.vscode/
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+*.log

@@ -1,0 +1,96 @@
+{
+    "model_name": "Data-Driven Hierarchical Empirical PSF",
+    "timestamp": "2026-09-15 19:11:15",
+    "provenance": {
+        "teacher_checkpoint": "checkpoints/best_psf_model.pth",
+        "teacher_checkpoint_sha256": "6d6e49020574611bb3f393d426bbe78e81f8155fc1c11e626ebe58ed13af22c6",
+        "student_checkpoint": "checkpoints/student_psf_model.pth",
+        "student_checkpoint_sha256": "9320d04aa1af57ea503ba50bddae7d5f3a95a44e34a4ebd83db10c755cfdb90f",
+        "training_dataset": "dataset/crt_dataset_32x32.npz",
+        "training_dataset_sha256": "50de2e98214fe4459d8985494be30bd7bb993f96106bd00aa1c4864fdc897eea",
+        "fitting_script": "fit_empirical.py",
+        "fitting_seed": 42,
+        "n_samples": 40000,
+        "optimization_algorithm": "scipy.optimize.least_squares (dogbox / trf) & sklearn Ridge",
+        "target_shader_file": "shaders/hierarchical_empirical_psf.slang_inc",
+        "target_shader_sha256": "14f6c526f3341408783f9cf3010a2795146af4d64b031b7b2733d89d8c0c9a0f",
+        "pass0_shader_binding": "shaders/crt-hierarchical-downsample-pass0.slang",
+        "pass0_shader_sha256": "84f1447d3f650355d50b7f632c7e3707a7a07cfab06a350ccdfe09cf011a4007"
+    },
+    "parameters": {
+        "spatial_kernel": {
+            "sigma_x0": 0.4040347312166698,
+            "kx": 0.07450712627939007,
+            "sigma_y0": 0.5016977381748526,
+            "ky": 0.19640662801591657
+        },
+        "color_modulation": {
+            "a0_bias": -0.6222848228750495,
+            "a1_L": 0.059232052586539956,
+            "a2_L2": -0.022370903097233892,
+            "a3_S": 0.07095651435001253,
+            "a4_S2": -0.04937781699182405,
+            "a5_C_sym": 0.04503698630542898
+        },
+        "relative_residual": {
+            "alpha_x": 0.09670360361617537,
+            "alpha_y": 0.33204976820197507,
+            "alpha_s": -0.1972165226471217
+        }
+    },
+    "categorized_color_benchmark": {
+        "RGB Primaries (Red, Green, Blue)": {
+            "rmse": 0.00635388819464946,
+            "mae": 0.002376175213599063,
+            "max_err": 0.0854840319608966,
+            "p95_err": 0.011781418451112389,
+            "peak_rel_err_pct": 3.031704303298033,
+            "tail_residual": 8.490767144506217e-05,
+            "flux_rel_err_pct": 6.394752819891322
+        },
+        "CMY Secondaries (Cyan, Magenta, Yellow)": {
+            "rmse": 0.009127730417405505,
+            "mae": 0.003760618582356186,
+            "max_err": 0.0809440561769007,
+            "p95_err": 0.020410709219519554,
+            "peak_rel_err_pct": 3.405344668872925,
+            "tail_residual": 0.00011320385192720595,
+            "flux_rel_err_pct": 5.375772594220651
+        },
+        "Random Saturated Colors (Wide-Gamut)": {
+            "rmse": 0.011878294502173077,
+            "mae": 0.005038571130097964,
+            "max_err": 0.11740116301838832,
+            "p95_err": 0.02949224880849029,
+            "peak_rel_err_pct": 5.226663218289454,
+            "tail_residual": 0.00016986039838474078,
+            "flux_rel_err_pct": 8.471404017856116
+        },
+        "Monochrome Grayscale (Reference)": {
+            "rmse": 0.01087879875204828,
+            "mae": 0.003799583568026518,
+            "max_err": 0.16064475463215233,
+            "p95_err": 0.018149127302653764,
+            "peak_rel_err_pct": 1.5548233139962384,
+            "tail_residual": 0.0002028511663937939,
+            "flux_rel_err_pct": 2.425546422644519
+        }
+    },
+    "three_way_end_to_end_benchmark": {
+        "distillation_fidelity_to_teacher": {
+            "mae": 0.011751866899430752,
+            "mse": 0.0002698271127883345,
+            "psnr": 35.68914413660564
+        },
+        "sensor_groundtruth_alignment": {
+            "mae": 0.14534543454647064,
+            "mse": 0.05196581035852432,
+            "psnr": 12.842822959060305
+        },
+        "teacher_sensor_ceiling": {
+            "mae": 0.14595972001552582,
+            "mse": 0.05163402110338211,
+            "psnr": 12.870640520783194
+        }
+    }
+}

@@ -1,0 +1,33 @@
+shaders = 2
+feedback_pass = "0"
+
+shader0 = crt-neural-downsample-pass0.slang
+alias0 = BeamPass
+float_framebuffer0 = true
+filter_linear0 = true
+scale_type_x0 = source
+scale_x0 = 2.0
+scale_type_y0 = source
+scale_y0 = 4.0
+
+textures = "NeuralWeights"
+NeuralWeights = "neural_weights.png"
+NeuralWeights_linear = false
+NeuralWeights_wrap_mode = "clamp_to_border"
+
+shader1 = crt-neural-downsample-pass1.slang
+filter_linear1 = true
+scale_type1 = viewport
+
+# --- 经物理折中重新衡量的 CRT 调优参数 (兼顾文本锐度与抖动融合) ---
+BEAM_ANALOG_SIGMA = "0.320000"
+DITHER_BLEND = "0.350000"
+BEAM_WIDTH_X = "0.200000"
+SPOT_BLOOM = "0.200000"
+SCANLINE_FLOOR = "0.150000"
+EDGE_FOCUS_X = "0.120000"
+EDGE_FOCUS_Y = "0.080000"
+VM_GAIN = "0.200000"
+V_APERTURE_GAIN = "0.180000"
+HALATION = "0.005000"
+MASK_BLOOM = "0.700000"

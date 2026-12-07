@@ -1,0 +1,50 @@
+{
+    "1. Teacher Ensemble (6 Models)": {
+        "params": 28836,
+        "tex_lookups": 0,
+        "psnr_distill": null,
+        "rmse_grid": 0.0,
+        "mae_grid": 0.0,
+        "max_err_grid": 0.0,
+        "p95_err_grid": 0.0,
+        "peak_err_pct": 0.0,
+        "flux_err_pct": 0.0,
+        "tail_residual": 0.0003554962167982012
+    },
+    "2. Student MLP (16-Unit Regressor)": {
+        "params": 401,
+        "tex_lookups": 1,
+        "psnr_distill": 34.829795837402344,
+        "rmse_grid": 0.018134694546461105,
+        "mae_grid": 0.007181487511843443,
+        "max_err_grid": 0.13774502277374268,
+        "p95_err_grid": 0.043889135122299194,
+        "peak_err_pct": 2.3890485763549805,
+        "flux_err_pct": 2.7805674076080322,
+        "tail_residual": 0.0003089672536589205
+    },
+    "3. Hierarchical Empirical PSF (Ours)": {
+        "params": 13,
+        "tex_lookups": 0,
+        "psnr_distill": 40.00081434914175,
+        "rmse_grid": 0.009999062865972519,
+        "mae_grid": 0.004078613128513098,
+        "max_err_grid": 0.0864277184009552,
+        "p95_err_grid": 0.02314680814743042,
+        "peak_err_pct": 3.9836063385009766,
+        "flux_err_pct": 6.185007095336914,
+        "tail_residual": 0.0001380470348522067
+    },
+    "4. Nearest Neighbor Baseline (Box / Dirac)": {
+        "params": 0,
+        "tex_lookups": 0,
+        "psnr_distill": 26.043455123901367,
+        "rmse_grid": 0.04986860230565071,
+        "mae_grid": 0.020294716581702232,
+        "max_err_grid": 0.2878758907318115,
+        "p95_err_grid": 0.1274910271167755,
+        "peak_err_pct": 4.98447847366333,
+        "flux_err_pct": 27.244338989257812,
+        "tail_residual": 0.0003554962167982012
+    }
+}

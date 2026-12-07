@@ -1,0 +1,519 @@
+\documentclass[twocolumn,iicol,sn-mathphys-num]{sn-jnl}
+
+%%%% Standard Packages
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{amsthm}
+\usepackage{mathrsfs}
+\usepackage{xcolor}
+\usepackage{textcomp}
+\usepackage{manyfoot}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmicx}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{rotating}
+\usepackage{makecell}
+\usepackage{tabularx}
+\usepackage{multicol}
+\usepackage{balance}
+\usepackage{float}
+\usepackage{capt-of}
+\makeatletter
+\def\@listi{\leftmargin\leftmargini \topsep 1pt \parsep 0pt \itemsep 0.5pt}
+\let\@listI\@listi
+\g@addto@macro{\UrlBreaks}{\do\-\do\/\do\.\do\_}
+\patchcmd{\@maketitle}{\vskip24pt}{\vskip12pt}{}{}
+\patchcmd{\@maketitle}{\vskip24pt}{\vskip12pt}{}{}
+\patchcmd{\@maketitle}{\vskip36pt}{\vskip16pt}{}{}
+\makeatother
+
+\def\UrlFont{\tiny\ttfamily}
+\def\burl#1{{\tiny\url{#1}}}
+\def\doiurl#1{{\tiny\url{https://doi.org/#1}}}
+
+\flushbottom
+\setlength{\bibsep}{-0.5pt plus 0.2pt}
+\renewcommand{\bibfont}{\footnotesize\linespread{0.92}\selectfont}
+
+%%%% Compact Spacing Configurations
+\setlength{\abovedisplayskip}{2pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{2pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{1pt plus 1pt minus 1pt}
+\setlength{\belowdisplayshortskip}{1pt plus 1pt minus 1pt}
+\setlength{\floatsep}{2pt plus 1pt minus 1pt}
+\setlength{\textfloatsep}{3pt plus 1pt minus 1pt}
+\setlength{\intextsep}{2pt plus 1pt minus 1pt}
+\setlength{\abovecaptionskip}{1.5pt}
+\setlength{\belowcaptionskip}{0.5pt}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.85}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dbltopfraction}{0.95}
+\renewcommand{\dblfloatpagefraction}{0.8}
+\setlength{\textfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{4pt plus 1pt minus 1pt}
+\setlength{\dbltextfloatsep}{5pt plus 1pt minus 1pt}
+\setlength{\dblfloatsep}{4pt plus 1pt minus 1pt}
+\renewcommand{\arraystretch}{0.84}
+\linespread{0.94}\selectfont
+% Use lowercase letters for the third-level heading suffix: x.y.a, x.y.b, ...
+\renewcommand{\thesubsubsection}{\thesubsection.\alph{subsubsection}}
+
+\begin{document}
+
+\title[Real-Time CRT Simulation]{Two-Stage Real-Time CRT Simulation via a Neural-Prior-Guided Analytical PSF}
+
+%%=============================================================%%
+%% GivenName	-> \fnm{Joergen W.}
+%% Particle	-> \spfx{van der} -> surname prefix
+%% FamilyName	-> \sur{Ploeg}
+%% Suffix	-> \sfx{IV}
+%% \author*[1,2]{\fnm{Joergen W.} \spfx{van der} \sur{Ploeg} 
+%%  \sfx{IV}}\email{iauthor@gmail.com}
+%%=============================================================%%
+
+\author[1,2]{\fnm{Sijie} \sur{Zhao}}\email{cse.zhaosj25@gzu.edu.cn}
+
+\author*[1,2]{\fnm{Xinyu} \sur{Cheng}}\email{xycheng@gzu.edu.cn}
+
+\author[1,3]{\fnm{Kun} \sur{Niu}}\email{kniu@gzu.edu.cn}
+
+\affil[1]{\orgdiv{College of Computer Science and Technology}, \orgname{Guizhou University}, \orgaddress{\city{Guiyang}, \postcode{550025}, \state{Guizhou}, \country{China}}}
+
+\affil[2]{\orgdiv{Key Laboratory of Intelligent Medical Image Analysis and Precise Diagnosis of Guizhou Province}, \orgname{Guizhou University}, \orgaddress{\city{Guiyang}, \postcode{550025}, \state{Guizhou}, \country{China}}}
+
+\affil[3]{\orgdiv{State Key Laboratory of Public Big Data}, \orgname{Guizhou University}, \orgaddress{\city{Guiyang}, \postcode{550025}, \state{Guizhou}, \country{China}}}
+
+\abstract{Real-time cathode-ray tube (CRT) simulation requires reproducing coupled optical phenomena---including electron-beam spot blooming, anisotropic phosphor scattering, and faceplate halation---under strict frame budgets. Existing physical multi-pass shaders incur cumulative per-pass execution overhead across intermediate framebuffer objects (FBOs), whereas lightweight single-pass shaders evaluate costly multi-tap reconstruction across every screen fragment. While coordinate-based neural networks accurately fit continuous optical responses, per-fragment inference induces unacceptable texture-fetch and arithmetic latency in fragment shaders. This paper presents a two-stage real-time CRT rendering pipeline driven by a 13-parameter closed-form point-spread function (PSF), termed Variant~C. We first train an offline MLP on microscopic CRT emission captures and distill its learned profile into an analytical formulation combining an anisotropic Gaussian base kernel, bounded chromatic modulation ($M(\mathbf{c}) \in [0.35, 0.39]$), and a quadratic residual. Executing purely on shader ALUs without runtime weight textures, the pipeline decouples source-locked beam reconstruction from screen-space aperture-grille synthesis. Cross-hardware benchmarks demonstrate that the two-stage pipeline balances quality and throughput: Variant~C achieves competitive fidelity ($\Delta E_{00} = 7.622$ raw, $3.604$ under perceptual $7\times 7$ prefiltering), executes in 0.6097~ms per frame at 4K UHD on an NVIDIA RTX 5070 Ti Laptop GPU (0.061~ms at $960\times 720$), and provides $1.8\times$--$3.7\times$ speedups over the three public baseline shaders while sustaining over 148~FPS on integrated graphics.}
+
+\keywords{CRT display simulation, point-spread function, neural surrogate model, real-time shader, knowledge distillation}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+Cathode-ray tube (CRT) displays remain an important visual reference for retro-game preservation, interactive media, and display-science visualization, as early low-resolution digital content was designed around the optical characteristics of aperture-grille broadcast monitors~\cite{montfort2009racing,altice2015error}. Unlike modern flat-panel displays with discrete square pixels, a CRT forms images through periodic raster scanning by a focused electron beam~\cite{weber1964electron} combined with non-Gaussian beam-spot spreading~\cite{infante1993lorentzian} and human visual contrast integration~\cite{barten1999contrast}. At higher drive levels, electron bombardment of the phosphor triad further introduces nonlinear cathodoluminescence~\cite{yen2006phosphor}, phosphor saturation~\cite{klaassen1987degradation}, and internal halation within the front lead-glass panel~\cite{compton2003image}.
+
+Real-time CRT simulation methods broadly follow two approaches: lightweight single-pass shaders and multi-pass physical pipelines. Single-pass empirical shaders such as CRT-Lottes~\cite{lottes2015crt} are computationally compact, but evaluating multi-tap neighborhood reconstruction and shadow-mask modulation across every fragment of high-resolution viewports incurs high arithmetic overhead. At the other extreme, production shaders such as CRT-Royale~\cite{trogglemonkey2014crtr} and CRT-Guest-Dr-Venom~\cite{guest2021crtguestadvanced} chain 11--12 rendering passes, accumulating per-pass execution and off-screen framebuffer-object (FBO) overhead~\cite{jimenez2014next}. While coordinate-based neural networks can fit continuous optical responses accurately~\cite{tancik2020fourier,sitzmann2020implicit,tewari2020state}, evaluating an MLP at every output pixel introduces prohibitive texture-fetch and arithmetic latency for real-time fragment shaders.
+
+To resolve this trade-off, we train an offline coordinate MLP on microscopic CRT emission captures and distill its learned profile into a 13-parameter analytical formulation executed directly on shader ALUs. Combining knowledge distillation~\cite{hinton2015distilling} with physics-guided analytical fitting~\cite{karniadakis2021physics}, this formulation retains spatial-chromatic spot dynamics while eliminating runtime neural inference and weight-texture fetches.
+
+We validate the resulting two-stage pipeline across standardized test patterns and retro-game scenes, measuring colorimetric accuracy ($\Delta E_{00}$), structural fidelity (PSNR/SSIM), and isolated GPU kernel execution times via timer queries on both discrete and integrated GPUs.
+
+The primary contributions of this work are:
+\begin{enumerate}\renewcommand{\labelenumi}{\arabic{enumi}.}
+    \item \textbf{Neural-prior-guided analytical PSF} (Sect.~\ref{sec:empirical_psf}): A 13-parameter closed-form PSF distilled from an offline neural emission prior. It combines an anisotropic Gaussian base, bounded chromatic modulation ($M(\mathbf{c}) \in [0.35, 0.39]$), and a quadratic residual, reproducing beam blooming and spot dynamics without runtime weight textures.
+    \item \textbf{Decoupled two-stage real-time pipeline} (Sect.~\ref{sec:pipeline}): Separation of source-locked beam reconstruction (Pass~0) from screen-space aperture-grille modulation and tone mapping (Pass~1), eliminating redundant full-screen FBO transfers while localizing high-frequency sampling.
+    \item \textbf{Cross-hardware benchmark and trade-off validation} (Sects.~\ref{sec:hardware}--\ref{sec:ablation}): Quantitative evaluation on discrete and integrated GPUs demonstrating 0.6097~ms execution at 4K UHD, 148+~FPS on integrated graphics, and $1.8\times$--$3.7\times$ speedups over the three public baseline shaders while maintaining competitive visual fidelity.
+\end{enumerate}
+
+For deployment evaluation, we compare four pipeline variants: two quantized neural shaders (Variant~A with 16-bit packed fixed-point weights and Variant~B with 8-bit quantized weights), our 13-parameter pure-ALU closed form (Variant~C), and a fixed-gain baseline (Variant~D, setting dynamic gain $M(\mathbf{c}) \equiv 1.0$ while retaining identical velocity modulation, spatial blooming, and scanline envelopes). Their specifications are summarized in Sect.~\ref{sec:ablation} (Table~\ref{tab:ablation_res}).
+
+\section{Neural-Prior-Guided Analytical Point-Spread Function}\label{sec:empirical_psf}
+
+\subsection{Microscopic Calibration and Offline Neural Training}
+
+To characterize the local phosphor emission response, we acquired high-magnification optical imagery under dark-room conditions using an industrial microscope camera (Fig.~\ref{fig:calibration}). Using binary segmentation and subpixel localization of four viewport calibration markers, we compute a planar perspective homography matrix~\cite{hartley2003multiple,zhang2000flexible} to rectify camera perspective tilt onto an orthogonal emission reference plane.
+
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.68\textwidth]{fig2.png}
+\caption{Microscopic optical acquisition and perspective homography calibration workflow. (a) Dark-room microscopic view of the locally excited physical field; (b) subpixel localization of four viewport control points; (c) homography back-projection and grid alignment; (d) rectified core physical-emission slice (P0).}\label{fig:calibration}
+\end{figure*}
+
+In the offline stage, the network architecture and training workflow (Fig.~\ref{fig:arch}) map a six-dimensional feature vector ($[\mathbf{c}, \Delta x, \Delta y, r_{\rm iso}^2]$, with $\mathbf{c}=(c_r,c_g,c_b)$ and $r_{\rm iso}^2=\Delta x^2+\Delta y^2$) to train an MLP teacher ensemble and a compact student network using a composite radiometric $L_1$ reconstruction loss and a cosine chromaticity-preservation loss. Multiplying a Gaussian spatial envelope by a Sigmoid activation bounds the predicted transmittance to $(0, 1]$. On the sensor-aligned evaluation dataset, the offline teacher ensemble achieves 12.87~dB PSNR ($0.1460$ MAE) against physical measurements, while the distilled 13-parameter analytical formulation closely matches the teacher ensemble at 35.69~dB PSNR ($0.0118$ MAE) and sustains 12.84~dB PSNR ($0.1453$ MAE) sensor alignment. Evaluating post-training quantization, conventional 8-bit single-channel quantization on isolated PSF slices introduces noticeable step-truncation banding (mean absolute error $\text{MAE} = 0.2285$, peak error $0.8320$). In contrast, a 16-bit dual-channel fixed-point packing scheme preserves floating-point fidelity ($\text{MAE} = 0.00064$). In end-to-end rendering, subsequent scanline integration and tone mapping partially smooth these discretization steps, narrowing the macro PSNR gap between Variants~A and B to 0.11~dB (Table~\ref{tab:ablation_res}). Nonetheless, per-fragment neural inference still incurs repeated weight-texture fetches and matrix multiplications, consuming 4.55--5.90~ms per frame at 4K UHD (Table~\ref{tab:gpu_latency}). To eliminate this runtime overhead, we distill the learned neural response into a texture-free closed-form formulation executed purely on shader ALUs.
+\begin{figure*}[htbp]
+\centering
+\includegraphics[width=0.64\textwidth]{fig1.png}
+\caption{CRT PSF teacher-network architecture and training pipeline for joint color-space and spatial modulation. The six-dimensional feature input based on ITU-R BT.601~\cite{itu_bt601_7}, anisotropic physical spot base, MLP backbone, and composite reconstruction loss are shown.}\label{fig:arch}
+\end{figure*}
+
+\subsection{Formalization of the Hierarchical Empirical Point-Spread Function}
+
+Inspecting the spatial and chromatic cross-sections predicted by the teacher network reveals that the local CRT PSF transmittance can be factored into three interpretable components: an anisotropic spatial base kernel, a bounded color-modulation layer, and a positivity-preserving relative-residual layer:
+\begin{equation}
+\begin{aligned}
+\operatorname{PSF}_{\rm emp}&(\mathbf{c}, \Delta x, \Delta y)
+ = \operatorname{clamp}\Bigl(B(\Delta x, \Delta y; L)\,M(\mathbf{c})\\
+ &\times\max\left(0, 1 + R(\mathbf{c}, \Delta x, \Delta y)\right), 0, 1\Bigr)
+\end{aligned}\label{eq:psf_main}
+\end{equation}
+where the input color $\mathbf{c} = (c_r, c_g, c_b) \in [0, 1]^3$ is mapped to three summary features: the driving luma proxy $L$, the chromatic saturation spread $S$, and the second-order symmetric cross-channel term $C_{\rm sym}$:
+\begin{align}
+L &= 0.299 c_r + 0.587 c_g + 0.114 c_b \label{eq:color_l}\\
+S &= \max(c_r, c_g, c_b) - \min(c_r, c_g, c_b) \label{eq:color_s}\\
+C_{\rm sym} &= c_r c_g + c_g c_b + c_b c_r \label{eq:color_csym}
+\end{align}
+Each component layer is defined below:
+
+\noindent\textbf{Anisotropic spatial base kernel.} The spatial kernel $B(\Delta x, \Delta y; L)$ models horizontal analog low-pass filtering and vertical space-charge beam blooming:
+\begin{equation}
+B(\Delta x, \Delta y; L) = \exp\left(-\frac{1}{2} \left[\frac{\Delta x^2}{\sigma_x^2} + \frac{\Delta y^2}{\sigma_y^2}\right]\right)\label{eq:kbase}
+\end{equation}
+where the horizontal and vertical standard deviations $\sigma_x, \sigma_y$ are expressed in dimensionless coordinates normalized to the scanline pitch ($\Delta x, \Delta y$). They expand linearly and sublinearly with luma $L$, respectively (with full-width at half-maximum $\mathrm{FWHM} = 2\sqrt{2\ln 2}\,\sigma \approx 2.3548\,\sigma$):
+\begin{equation}
+\begin{aligned}
+\sigma_x &= \operatorname{clamp}\left(s_{x,0} + k_x L,\, 0.20,\, 0.80\right), \\
+\sigma_y &= \operatorname{clamp}\left(s_{y,0} + k_y L^{0.55},\, 0.20,\, 0.80\right)
+\end{aligned}\label{eq:sig}
+\end{equation}
+\noindent\textbf{Bounded color-modulation term.} To model the central emission response $M(\mathbf{c})$, a second-order polynomial in $(L, S, C_{\rm sym})$ is passed through a logistic function, bounding the output to $(0, 1)$:
+\begin{align}
+M(\mathbf{c}) &= \frac{1}{1 + \exp\left(-\operatorname{clamp}(q(\mathbf{c}), -10, 10)\right)} \label{eq:my} \\
+q(\mathbf{c}) &= a_0 + a_1 L + a_2 L^2 + a_3 S + a_4 S^2 + a_5 C_{\rm sym} \label{eq:qc}
+\end{align}
+Across the full RGB unit cube $[0, 1]^3$, the calibrated parameters in Table~\ref{tab:psf_params} constrain $M(\mathbf{c})$ to a narrow, bounded transmission band between $0.3493$ (at black) and $0.3893$ (at peak white), with a mean of $0.3671$ (relative span $\approx 10.9\%$). This term acts as a subtle, luminance- and saturation-conditioned secondary efficiency adjustment rather than an unconstrained dynamic re-weighting.
+
+\noindent\textbf{Positivity-preserving relative residual.} The residual term $R(\mathbf{c}, \Delta x, \Delta y)$ captures spatial-chromatic coupling at the spot periphery using a lightweight quadratic form:
+\begin{equation}
+\begin{aligned}
+R(\mathbf{c}, \Delta x, \Delta y) &= L (\alpha_x \Delta x^2 + \alpha_y \Delta y^2) \\
+&\quad{}+ \alpha_s S (\Delta x^2 + \Delta y^2)
+\end{aligned}\label{eq:rry}
+\end{equation}
+The $\max(0, 1 + R)$ factor prevents negative radiance values.
+
+We calibrate the 13 parameters against the teacher network's predictions through a three-stage optimization procedure. First, the spatial kernel parameters ($s_{x,0}, k_x, s_{y,0}, k_y$) are fitted to peak-normalized profiles $T(\mathbf{c}, \Delta x, \Delta y)/T(\mathbf{c}, 0, 0)$ via trust-region reflective (TRF) nonlinear least squares. Second, the color modulation coefficients ($a_0$--$a_5$) and residual weights ($\alpha_x, \alpha_y, \alpha_s$) are initialized via ridge regression. Finally, all 13 parameters are jointly refined under box constraints using trust-region reflective optimization. Table~\ref{tab:psf_params} lists the calibrated values, bounds, and physical interpretations. As shown in Fig.~\ref{fig:psf_profile}, the resulting closed form closely matches the offline teacher network across both spatial cross-sections and nonlinear saturation curves.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=0.98\columnwidth]{fig3.png}
+\caption{Vertical spatial profiles of the physical spot and dynamic nonlinear modulation response curves. (a) Vertical cross-section at $x=0$: comparison of the teacher-network ensemble prior, our hierarchical empirical equation (Variant~C), a single-variable baseline, and a fixed-gain static analytical baseline (Variant~D); (b) nonlinear saturation response of central emission intensity versus input energy.}\label{fig:psf_profile}
+\end{figure}
+
+\begin{table*}[htbp]
+\caption{Thirteen calibrated parameters and their physical interpretations in the hierarchical empirical PSF model}\label{tab:psf_params}
+\centering\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.86}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Symbol & Calibrated value & Range & Physical interpretation \\
+\midrule
+$s_{x,0}$ & 0.40403 & $[0.20, 0.60]$ & Base standard deviation $s_{x,0}$ of horizontal beam diffusion (normalized units, $\mathrm{FWHM} = 2\sqrt{2\ln 2}\,s_{x,0}$) \\
+$k_x$ & 0.07451 & $[-0.10, 0.30]$ & Slope of luminance-driven expansion in horizontal analog filtering \\
+$s_{y,0}$ & 0.50170 & $[0.30, 0.70]$ & Static baseline standard deviation $s_{y,0}$ of vertical scanline beam (normalized units, $\mathrm{FWHM} = 2\sqrt{2\ln 2}\,s_{y,0}$) \\
+$k_y$ & 0.19641 & $[0.05, 0.50]$ & Intensity of dynamic space-charge blooming (power 0.55) \\
+$a_0$ & $-0.62228$ & $[-2.00, 0.00]$ & Static bias in the central color-emission response \\
+$a_1$ & 0.05923 & $[-1.00, 1.00]$ & First-order linear luminance emission response coefficient \\
+$a_2$ & $-0.02237$ & $[-1.00, 1.00]$ & Second-order coefficient for highlight-saturation compression \\
+$a_3$ & 0.07096 & $[-1.00, 1.00]$ & First-order coefficient for chromatic-saturation gain \\
+$a_4$ & $-0.04938$ & $[-1.00, 1.00]$ & Coefficient for high-saturation chromatic compression and emission suppression \\
+$a_5$ & 0.04504 & $[-1.00, 1.00]$ & Second-order coefficient for symmetric interchannel coupling \\
+$\alpha_x$ & 0.09670 & $[-1.00, 5.00]$ & Weight of the horizontal luminance-coupled spatial quadratic residual \\
+$\alpha_y$ & 0.33205 & $[-1.00, 5.00]$ & Weight of the vertical scanline luminance-coupled spatial quadratic residual \\
+$\alpha_s$ & $-0.19722$ & $[-1.00, 5.00]$ & Weight of saturation-coupled isotropic chromatic residual suppression \\
+\botrule
+\end{tabularx}
+\end{table*}
+
+\section{Two-Stage Real-Time Rendering Pipeline}\label{sec:pipeline}
+
+Implementing real-time CRT display simulation on modern ultra-high-definition displays such as 4K UHD ($3840\times 2160$) imposes simultaneous constraints on computational complexity and display fidelity. We therefore adopt a computationally decoupled two-stage shader pipeline:
+\begin{equation*}
+\resizebox{0.96\columnwidth}{!}{$\displaystyle \text{Input}(W,H)\xrightarrow{\text{Pass 0}}
+ \text{Spot/scanline}\xrightarrow{\text{Pass 1}}\text{Final frame}$}
+\end{equation*}
+
+\subsection{Pass 0: Horizontal Beam Reconstruction and Scanline Envelope}
+
+Given a low-resolution input image of size $W\times H$ (e.g., $320\times 240$) with normalized RGB values $\mathbf{C} \in [0, 1]^3$, Pass~0 first decodes linear drive intensity using the CRT electro-optical transfer function $\mathbf{c} = \max(\mathbf{C}, 0)^{\gamma_{\rm in}}$. The default exponent $\gamma_{\rm in}=2.40$ models triode cathode-grid space-charge modulation~\cite{weber1964electron} and follows standard studio CRT recommendations~\cite{poynton1998rehabilitation,itu_bt1886}. In accordance with standard-definition broadcast encoding~\cite{smpte170m,davidoff1980digital,itu_bt601_7} and CRT colorimetry~\cite{wyszecki2000color,berns1993crt}, we compute a nominal Rec.601 luma proxy $Y = 0.299 c_r + 0.587 c_g + 0.114 c_b$ rather than absolute photometric luminance. To simulate cathode electron-beam velocity modulation (VM)~\cite{yoshida1977velocity} alongside discrete horizontal aperture reconstruction~\cite{mitchell1988reconstruction,blinn1989jaggy}, the shader samples a horizontal three-point neighborhood $(\mathbf{c}_{-1}, \mathbf{c}_0, \mathbf{c}_{+1})$ and applies differential high-frequency sharpening in YCbCr space:
+\begingroup\allowdisplaybreaks
+\begin{align}
+\delta_Y &= \max\left(|Y_0 - Y_{-1}|,\, |Y_0 - Y_{+1}|\right), \nonumber\\
+w_{\rm blend} &= \operatorname{clamp}\left(1 - \frac{\delta_Y}{0.25},\, 0,\, 1\right) \cdot k_{\rm dither}, \nonumber\\
+Y_{\rm blend} &= \operatorname{mix}\bigl(Y_0,\, \tfrac{1}{2}(Y_{-1} + Y_{+1}),\, 0.12\, w_{\rm blend}\bigr), \nonumber\\
+\Delta Y &= Y_0 - \tfrac{1}{2}(Y_{-1} + Y_{+1}), \nonumber\\
+Y_{\rm enhanced} &= Y_{\rm blend} + g_{\rm VM}\, \Delta Y \label{eq:vm}
+\end{align}
+\endgroup
+where the dither-smoothing gain is set to $k_{\rm dither} = 0.35$ and the velocity-modulation edge gain is $g_{\rm VM} = 0.20$; chroma channels are smoothed according to $w_{\rm blend}$ and combined with $Y_{\rm enhanced}$ via inverse color conversion to obtain the central color $\mathbf{c}_0$. Let the continuous horizontal offset in source texels be $d_x = \operatorname{fract}(uW) - 0.5 \in [-0.5, 0.5]$. With horizontal reconstruction spread $\sigma_{\rm recon} = 0.32$, the three-point Gaussian reconstruction weights are defined as:
+\begin{equation}
+w_j = \exp\left(-\frac{(d_x-j)^2}{2\sigma_{\rm recon}^2}\right),\quad j\in\{-1,0,1\} \label{eq:reconstruct}
+\end{equation}
+Normalizing the weights as $\hat{w}_j = w_j / \sum_{k=-1}^1 w_k$ yields the horizontal base radiance $\mathbf{c}_{\rm field} = \sum_{j=-1}^1 \hat{w}_j \mathbf{c}_j$.
+
+While Eq.~(\ref{eq:psf_main}) defines the continuous 2D phosphor-emission PSF, evaluating full 2D numerical convolutions per fragment is computationally expensive. Instead, Pass~0 directly evaluates the analytical PSF $T_{\rm emp} = \operatorname{PSF}_{\rm emp}(\mathbf{c}_{\rm field}, d_x^{\rm nn}, d_y^{\rm phase})$, where $d_x^{\rm nn} = 2 d_x \cdot s_{\rm width}$ (with $s_{\rm width} = 0.20$ modeling horizontal beam aspect-ratio compression), $d_y^{\rm phase} = 2 (\operatorname{fract}(vH) - 0.5)$ denotes the vertical raster phase, and $(\sigma_x, \sigma_y)$ include parabolic screen-edge defocus $(1 + 0.12 q_x^2,\, 1 + 0.08 q_y^2)$ over normalized viewport coordinates $\mathbf{q} \in [-1, 1]^2$.
+
+Scanline visibility depends on physical viewing geometry. For a display of width $W_{\rm scr} = 0.589\text{ m}$ at distance $D_{\rm view} = 2.00\text{ m}$, each source pixel subtends $\theta_{\rm arcmin} = 3437.75 \cdot \arctan\bigl(W_{\rm scr}/(W\cdot D_{\rm view})\bigr)$ arcminutes. A perceptual weight $v_{\rm vis} = \operatorname{smoothstep}(0.6, 1.4, \theta_{\rm arcmin})$ modulates the baseline scanline floor $F_{\rm dist} = \operatorname{mix}(0.32, F_{\rm floor}, v_{\rm vis})$ with $F_{\rm floor} = 0.15$. At the nominal desktop viewing distance (2.0~m), $\theta_{\rm arcmin} \approx 3.16'$, saturating $v_{\rm vis} = 1.0$ ($F_{\rm dist} = 0.15$); distance attenuation softens scanlines only beyond $\sim 4.5$~m. Combining $F_{\rm dist}$ with aperture gain $g_{\rm ap} = 0.18$ and blooming $B_{\rm luma}$ yields the effective scanline floor $F_{\rm scan}$:
+\begin{equation}
+\begin{aligned}
+F_{\rm scan} = \operatorname{clamp}\bigl(&\operatorname{mix}(F_{\rm dist},\, 1,\, B_{\rm luma}) \\
+&{}+ 0.10\, g_{\rm ap}(1 - B_{\rm luma}), 0, 1\bigr)
+\end{aligned}\label{eq:f_scan}
+\end{equation}
+The pipeline then combines highlight blooming and spot-expansion emission $E_{\rm spot}$ to compute scanline transmission $\mathbf{S}_{\rm final}$ and Pass~0 output radiance $\mathbf{C}_{\rm pass0}$:
+\begin{equation}
+\begin{aligned}
+\mathbf{S}_{\rm final} &= \operatorname{mix}\bigl(T_{\rm emp}\,(1 - F_{\rm scan}) + F_{\rm scan}, \\
+&\qquad\quad\; \mathbf{1},\, 0.90\, B_{\rm luma}\bigr) + 0.15\, E_{\rm spot}, \\
+\mathbf{C}_{\rm pass0} &= \mathbf{c}_{\rm field} \odot \mathbf{S}_{\rm final}
+\end{aligned}\label{eq:pass0_light}
+\end{equation}
+where $L = 0.299 c_{{\rm field}, r} + 0.587 c_{{\rm field}, g} + 0.114 c_{{\rm field}, b}$ is the Rec.601 luma proxy of $\mathbf{c}_{\rm field}$, and highlight blooming and spot expansion are governed by $\beta_{\rm bloom} = 0.20$:
+\begin{equation}
+\begin{aligned}
+B_{\rm luma} &= \operatorname{clamp}\bigl(L^{1.2}(0.65 + 0.35\,\beta_{\rm bloom}) \\
+&\qquad\quad\; + 0.40\, L^{2.8},\, 0,\, 1\bigr), \\
+E_{\rm spot} &= \operatorname{clamp}\left(\beta_{\rm bloom}\, L^{1.1},\, 0,\, 0.5\right)
+\end{aligned}\label{eq:b_luma}
+\end{equation}
+The Pass~0 output is written to an intermediate off-screen framebuffer of size $2W \times 4H$ in 16-bit floating-point format (RGBA16F), providing sufficient subpixel resolution for the 240p input while drastically reducing shading fragment counts relative to the final 4K viewport.
+
+\subsection{Pass 1: Screen-Space Aperture Grille and Halation Synthesis}
+
+Pass~1 executes at the final viewport resolution ($W_{\rm out}\times H_{\rm out}$), upsampling the intermediate Pass~0 texture via hardware bilinear interpolation while synthesizing the physical aperture-grille mask and optical halation.
+
+\noindent\textbf{Aperture-grille subpixel modulation.} Let the screen-space subpixel phase be $\phi = \operatorname{fract}(x_{\rm scr} / 3.0)$. With nominal Trinitron stripe centers $\phi_c \in \{1/6, 1/2, 5/6\}$ for red, green, and blue phosphors~\cite{ozawa1974optimum}, the Gaussian stripe weight is $w_c = \exp(-d_c^2 / (2\sigma_{\rm stripe}^2))$ with $d_c = \min(|\phi - \phi_c|,\, 1 - |\phi - \phi_c|)$ and $\sigma_{\rm stripe} = 0.15$. Normalizing $\hat{w}_c = w_c / \sum_k w_k$ defines the base mask $M_{{\rm base},c} = m_{\rm floor} + m_{\rm contrast}\hat{w}_c$ with micro-glow floor $m_{\rm floor} = 0.76$ and grille contrast $m_{\rm contrast} = 0.576$. Subpixel optical crosstalk ($k_{\rm cross} = 0.035$) and high-luminance mask desaturation are synthesized via:
+\begingroup\small
+\begin{equation}
+\begin{aligned}
+M_c &= (1 - 2k_{\rm cross})M_{{\rm base},c} + k_{\rm cross}\textstyle\sum_{j\ne c} M_{{\rm base},j}, \\
+\mathbf{M}_{\rm final} &= \operatorname{mix}(\mathbf{M},\, \mathbf{1},\, f_{\rm fade}(L))
+\end{aligned}\label{eq:mask_fade}
+\end{equation}
+\endgroup
+where $f_{\rm fade}(L) = \operatorname{clamp}((0.80 L^{1.2} + 0.70 L^{2.5})\cdot 0.80\beta_{\rm mask}, 0, 1)$ with $\beta_{\rm mask} = 0.70$, producing masked radiance $\mathbf{C}_{\rm masked} = \mathbf{C}_{\rm pass0} \odot \mathbf{M}_{\rm final}$.
+
+\noindent\textbf{Annular halation.} To model internal total reflection within the faceplate glass~\cite{compton2003image} without expensive multi-pass convolutions, Pass~1 evaluates 16 equiangular directional samples $\mathbf{u}_i = (\cos\frac{2\pi i}{16}, \sin\frac{2\pi i}{16})$ on an annular critical-angle ridge of radius $r_{\rm halo} = 2.5$ texels:
+\begin{equation}
+\begin{aligned}
+\mathbf{H}_{\rm ring}(\mathbf{x}) &= \frac{0.75}{16}\sum_{i=1}^{16} \mathbf{C}_{\rm glow}(\mathbf{x} + r_{\rm halo}\mathbf{u}_i), \\
+\mathbf{H}_{\rm halo}(\mathbf{x}) &= \operatorname{mix}\bigl(Y(\mathbf{H}_{\rm ring})\mathbf{1},\, \mathbf{H}_{\rm ring},\, 0.45\bigr)
+\end{aligned}\label{eq:halation}
+\end{equation}
+where $\mathbf{C}_{\rm glow}$ isolates saturated highlights ($>0.65$) and $Y(\mathbf{H}_{\rm ring})$ is its Rec.601 luma, modeling glass-scatter chromatic desaturation. The halation term is scaled by $k_{\rm halo} = 0.005$ and added to $\mathbf{C}_{\rm masked}$.
+
+\noindent\textbf{Tone mapping and display encoding.} Combined emission is scaled by the drive gain $\mathbf{C}_{\rm exp} = 1.35\,\text{Exposure}\cdot(\mathbf{C}_{\rm masked} + k_{\rm halo}\mathbf{H}_{\rm halo})$ and compressed by a $C^1$-continuous exponential soft-shoulder tone map:
+\begingroup\footnotesize
+\begin{equation}
+f(M) = \left\{\begin{array}{@{}l@{\;}l@{}}
+M, & M \le M_{\rm knee} \\[2pt]
+1-\Delta_{\rm knee}e^{-(M-M_{\rm knee})/\Delta_{\rm knee}}, & M>M_{\rm knee}
+\end{array}\right. \label{eq:tonemap}
+\end{equation}
+\endgroup
+where $M_{\rm knee} = 0.88$ and $\Delta_{\rm knee} = 1 - M_{\rm knee} = 0.12$. The curve is evaluated on the peak channel $M_{\max} = \max(C_{{\rm exp},r}, C_{{\rm exp},g}, C_{{\rm exp},b})$ to produce a scalar gain $s = f(M_{\max}) / M_{\max}$ that scales $\mathbf{C}_{\rm exp}$ uniformly, preserving chromaticity ratios. Output encoding applies $\gamma_{\rm out} = 2.40$ (BT.1886 standard). In quantitative benchmarks, calibration is aligned with the reference generator ($\text{Exposure}=1.40$, $\gamma_{\rm out}=2.40$, $\text{Crosstalk}=0.035$), whereas interactive playback uses standard sRGB defaults ($\text{Exposure}=1.00$, $\gamma_{\rm out}=2.20$, $\text{Crosstalk}=0.00$).
+ 
+\section{Hardware Performance Evaluation}\label{sec:hardware}
+
+\subsection{Evaluation Setup and Benchmark Platform}
+
+All performance experiments were conducted on a host workstation equipped with an AMD Ryzen~9 9955HX3D CPU (16 cores, 32 threads, 128~MB L3 3D V-Cache), 32~GB DDR5-5600 dual-channel RAM, and Windows~11 Home 64-bit (Build 26100). We evaluate two GPUs on this machine: a discrete NVIDIA GeForce RTX~5070~Ti Laptop GPU (12~GB GDDR7, 140~W TGP, Driver 610.74, 5888 CUDA cores) and an integrated AMD Radeon\texttrademark{} Graphics GPU (2 CUs, RDNA3 architecture). After discarding 30 warm-up frames, we use native asynchronous GPU timing queries (\texttt{GL\_TIME\_ELAPSED}~\cite{khronos2010timer}) to measure internal GPU execution times for the full pipeline, Pass~0, and Pass~1 over 300 consecutive frames at a standard 4K UHD viewport ($3840\times 2160$). Table~\ref{tab:gpu_latency} summarizes the measured results.
+
+\begin{table*}[t]
+\caption{Steady-state GPU timing at 4K UHD ($3840\times 2160$), RTX 5070 Ti Laptop GPU}\label{tab:gpu_latency}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\renewcommand{\arraystretch}{0.86}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccccc@{}}
+\toprule
+Method & \makecell{Mean total time\\(ms)} & \makecell{Median\\(ms)} & \makecell{P95\\(ms)} & \makecell{Mean Pass 0\\(ms)} & \makecell{Batch mean\\(ms)} & \makecell{Batch variance\\($\text{ms}^2$)} \\
+\midrule
+Variant A & 5.8998 $\pm$ 0.5830 & 5.6561 & 7.1077 & 5.4686 & [5.902, 5.876, 5.922] & 3.62e-04 \\
+Variant B & 4.5549 $\pm$ 0.0944 & 4.5305 & 4.7485 & 4.1330 & [4.630, 4.488, 4.547] & 3.41e-03 \\
+\textbf{Variant C} & \textbf{0.6097 $\pm$ 0.0399} & \textbf{0.6125} & \textbf{0.6854} & \textbf{0.0746} & [0.578, 0.613, 0.638] & 6.17e-04 \\
+Variant D & 0.6495 $\pm$ 0.0564 & 0.6353 & 0.7035 & 0.0844 & [0.650, 0.645, 0.654] & 1.24e-05 \\
+\botrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Pass-Level Latency and Execution Characteristics}
+
+The steady-state timings in Table~\ref{tab:gpu_latency} indicate two key execution characteristics:
+\begin{enumerate}\renewcommand{\labelenumi}{\alph{enumi}.}
+    \item \textbf{Elimination of Pass~0 latency bottleneck}: In neural variants, Pass~0 dominates execution time, accounting for 5.4686~ms (92.7\% of pipeline latency) in Variant~A and 4.1330~ms (90.7\%) in Variant~B due to per-fragment matrix evaluations and texture fetches. Variant~C replaces the neural network with a 13-parameter closed formulation, cutting Pass~0 latency by 98.6\% to 0.0746~ms and full-pipeline latency to 0.6097~ms (an 89.7\% reduction relative to Variant~A), comparable to the uncalibrated baseline Variant~D (0.6495~ms).
+    \item \textbf{Elimination of runtime weight textures}: By compiling all model coefficients as shader constants rather than fetching texture weights per fragment, Variant~C eliminates runtime weight-texture fetches and associated bandwidth contention.
+\end{enumerate}
+
+\section{Image Quality and Baseline Comparison}\label{sec:benchmark}
+
+\subsection{Multi-Algorithm Visual Evaluation on a Classic 240p Retro-Game Scene}
+
+For visual comparison, we select the classic action game \emph{Sonic the Hedgehog} ($320\times 240$) as a representative complex scene. Figure~\ref{fig:sonic} compares the proposed Variant~C with three established public baseline shaders from the official RetroArch library (CRT-Lottes, CRT-Royale, and CRT-Guest-Dr-Venom)~\cite{lottes2015crt,trogglemonkey2014crtr,guest2021crtguestadvanced} at native $960\times 720$ resolution, showing both full-frame views and magnified microscopic crops.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.76\textwidth]{fig4.png}
+\caption{Five-method microscopic rendering comparison for a typical 240p retro-game scene (\emph{Sonic the Hedgehog}, Genesis 320$\times$240; \copyright{} SEGA 1991, included under fair use for comparative academic critique). The top row shows full-frame views; the lower crops compare the original input, CRT-Lottes, CRT-Royale, CRT-Guest-Dr-Venom, and our hierarchical closed-form solution (Variant~C).}\label{fig:sonic}
+\end{figure*}
+\subsection{Quantitative Evaluation in Raw and Prefiltered Domains}
+
+Because direct optical capture is subject to camera shutter beating, sensor moir\'e~\cite{amidror2009theory}, and microscopic field-of-view limits (detailed in Sect.~\ref{sec:limitations}), full-frame quantitative evaluation employs a specification-informed procedural reference generator~\cite{weber1964electron,compton2003image,trogglemonkey2014crtr} as a deterministic baseline. Calibrated from 17 physical and empirical Trinitron aperture-grille parameters (detailed in the Electronic Supplementary Material, ESM), this generator provides a reproducible reference for evaluating shader consistency against standard display specifications.
+
+We evaluate all methods across $n=8$ independent test scenes (I1--I8) on both the discrete (NVIDIA RTX 5070 Ti) and integrated (AMD Radeon\texttrademark{}) GPUs. Table~\ref{tab:quality_res} reports descriptive statistics (mean $\pm$ standard deviation across the benchmark suite with $\mathrm{ddof}=0$) for PSNR, SSIM~\cite{wang2004image}, and CIEDE2000 color difference ($\Delta E_{00}$~\cite{sharma2005ciede2000}) in both the unfiltered raw pixel domain and the Gaussian-prefiltered domain ($7\times 7$, $\sigma=1.2$). Here, Gaussian prefiltering is applied per channel in the display-encoded 8-bit sRGB domain before converting to CIE $L^*a^*b^*$ under the D65 illuminant for pixel-wise $\Delta E_{00}$ computation. Evaluating both domains serves two complementary purposes: the raw domain tests exact subpixel grid alignment and microscopic sharpness, whereas the Gaussian-prefiltered domain reflects spatial integration by the human contrast sensitivity function (CSF) at standard viewing distances ($D \ge 2H$)~\cite{barten1999contrast}. Because feature-downsampled deep metrics such as LPIPS~\cite{zhang2018unreasonable} tend to blur periodic subpixel structures indiscriminately, prefiltered evaluation is better suited to alternating display microstructures~\cite{andersson2020flip}. Per-scene breakdowns are reported in Supplementary Table~S3.
+
+In the unfiltered raw domain (Table~\ref{tab:quality_res}), Variant~C achieves the lowest color difference ($\Delta E_{00} = 7.622$) among all evaluated methods and reaches 23.816~dB in raw PSNR, outperforming CRT-Lottes (18.502~dB, $\Delta E_{00} = 17.902$) and CRT-Royale (18.172~dB, $\Delta E_{00} = 15.532$) by 5.3~dB and 5.6~dB, respectively. CRT-Guest-Dr-Venom achieves higher raw PSNR and SSIM (24.498~dB, 0.75339) alongside higher raw color difference ($\Delta E_{00} = 8.997$). In the $7\times 7$ prefiltered domain, CRT-Guest-Dr-Venom attains the highest overall fidelity (34.690~dB PSNR, 0.97664 SSIM, $\Delta E_{00} = 2.640$) via its 11-pass multi-tap filtering chain. Variant~C maintains competitive prefiltered fidelity (28.239~dB PSNR, 0.93276 SSIM, $\Delta E_{00} = 3.604$), outperforming CRT-Lottes (23.321~dB) and CRT-Royale (23.205~dB) by 4.9~dB and 5.0~dB while running in two passes at substantially lower computational latency ($1.8\times$--$2.3\times$ faster than Guest on discrete GPU and $1.1\times$--$1.3\times$ faster on integrated GPU). Baseline shaders were executed under standard release presets; part of the baseline color difference reflects default gamma and exposure curves rather than beam PSF modeling alone. Cross-platform validation on discrete NVIDIA and integrated AMD GPUs confirms identical PSNR values within $0.05\text{ dB}$ due to deterministic IEEE 754 float32 shader execution.
+
+\begin{table*}[t]
+\caption{Quantitative image-quality evaluation at native 960$\times$720 (mean $\pm$ standard deviation across eight test stimuli; best values per domain are in boldface). Metrics are measured on the discrete GPU (NVIDIA RTX 5070 Ti); integrated and discrete GPU PSNR values are identical to within $\pm 0.05\text{ dB}$}\label{tab:quality_res}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.86}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lcccc@{}}
+\toprule
+\makecell{Method} & \makecell{Evaluation domain} & PSNR (dB) & SSIM & CIEDE2000 ($\Delta E_{00}$) \\
+\midrule
+Variant C & Raw & 23.816 $\pm$ 9.267 & 0.68435 $\pm$ 0.20562 & \textbf{7.622 $\pm$ 4.625} \\
+Variant C & 7$\times$7, $\sigma=1.2$ & 28.239 $\pm$ 10.252 & 0.93276 $\pm$ 0.05482 & 3.604 $\pm$ 2.385 \\
+CRT-Royale & Raw & 18.172 $\pm$ 7.889 & 0.50480 $\pm$ 0.22253 & 15.532 $\pm$ 8.911 \\
+CRT-Royale & 7$\times$7, $\sigma=1.2$ & 23.205 $\pm$ 7.895 & 0.86619 $\pm$ 0.06117 & 7.161 $\pm$ 5.811 \\
+CRT-Guest-Dr-Venom & Raw & \textbf{24.498 $\pm$ 8.077} & \textbf{0.75339 $\pm$ 0.14461} & 8.997 $\pm$ 5.809 \\
+CRT-Guest-Dr-Venom & 7$\times$7, $\sigma=1.2$ & \textbf{34.690 $\pm$ 9.822} & \textbf{0.97664 $\pm$ 0.01411} & \textbf{2.640 $\pm$ 3.306} \\
+CRT-Lottes & Raw & 18.502 $\pm$ 8.131 & 0.43954 $\pm$ 0.24603 & 17.902 $\pm$ 11.018 \\
+CRT-Lottes & 7$\times$7, $\sigma=1.2$ & 23.321 $\pm$ 8.564 & 0.81364 $\pm$ 0.20565 & 5.321 $\pm$ 5.380 \\
+\botrule
+\end{tabular*}
+\end{table*}
+
+\begin{table*}[t]
+\caption{Off-screen OpenGL GPU Timer Query times at four standard resolutions on the NVIDIA GeForce RTX 5070 Ti discrete GPU and AMD Radeon integrated GPU (mean $\pm$ per-frame standard deviation, ms, $n=300$ frames per GPU and configuration)}\label{tab:multi_res_perf}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.86}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccccc@{}}
+\toprule
+Method & Passes & \makecell{960$\times$720\\(3$\times$)} & \makecell{1280$\times$960\\(4$\times$)} & \makecell{1600$\times$1200\\(5$\times$)} & \makecell{2048$\times$1536\\(6.4$\times$)} \\
+\midrule
+\multicolumn{6}{l}{\textbf{Discrete GPU platform (NVIDIA GeForce RTX 5070 Ti Laptop GPU)}} \\
+\midrule
+\textbf{Variant C} & \textbf{2} & \makecell{\textbf{0.061}\\$\mathbf{\pm 0.004}$} & \makecell{\textbf{0.074}\\$\mathbf{\pm 0.001}$} & \makecell{\textbf{0.103}\\$\mathbf{\pm 0.001}$} & \makecell{\textbf{0.155}\\$\mathbf{\pm 0.003}$} \\
+CRT-Guest-Dr-Venom & 11 & \makecell{0.138\\$\pm 0.029$} & \makecell{0.160\\$\pm 0.013$} & \makecell{0.221\\$\pm 0.009$} & \makecell{0.276\\$\pm 0.012$} \\
+CRT-Royale & 12 & \makecell{0.146\\$\pm 0.010$} & \makecell{0.205\\$\pm 0.010$} & \makecell{0.276\\$\pm 0.009$} & \makecell{0.398\\$\pm 0.009$} \\
+CRT-Lottes & 1 & \makecell{0.142\\$\pm 0.003$} & \makecell{0.226\\$\pm 0.005$} & \makecell{0.351\\$\pm 0.004$} & \makecell{0.577\\$\pm 0.006$} \\
+\midrule
+\multicolumn{6}{l}{\textbf{Integrated GPU platform (AMD Radeon\texttrademark{} Graphics)}} \\
+\midrule
+\textbf{Variant C} & \textbf{2} & \makecell{\textbf{2.090}\\$\mathbf{\pm 0.275}$} & \makecell{\textbf{3.118}\\$\mathbf{\pm 0.344}$} & \makecell{\textbf{4.394}\\$\mathbf{\pm 0.469}$} & \makecell{\textbf{6.757}\\$\mathbf{\pm 0.717}$} \\
+CRT-Guest-Dr-Venom & 11 & \makecell{2.309\\$\pm 0.321$} & \makecell{3.841\\$\pm 0.560$} & \makecell{5.577\\$\pm 0.620$} & \makecell{8.778\\$\pm 0.752$} \\
+CRT-Royale & 12 & \makecell{4.091\\$\pm 0.454$} & \makecell{6.334\\$\pm 0.441$} & \makecell{9.294\\$\pm 0.661$} & \makecell{14.315\\$\pm 0.672$} \\
+CRT-Lottes & 1 & \makecell{5.740\\$\pm 0.155$} & \makecell{10.212\\$\pm 0.204$} & \makecell{15.798\\$\pm 0.210$} & \makecell{25.778\\$\pm 0.317$} \\
+\botrule
+\end{tabular*}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.56\textwidth]{fig5.png}
+\caption{Cross-benchmark latency--quality trade-offs and multi-resolution scaling characteristics. (a) Cross-benchmark scatter plot of high-load single-frame latency ($2048\times 1536$) versus native RAW-domain PSNR ($960\times 720$, vs.\ procedural reference) on the discrete GPU (NVIDIA RTX 5070 Ti); (b) multi-resolution rendering latency scaling curves on the discrete GPU; (c) cross-benchmark scatter plot of high-load single-frame latency ($2048\times 1536$) versus native RAW-domain PSNR ($960\times 720$, vs.\ procedural reference) on the integrated GPU (AMD Radeon); (d) multi-resolution rendering latency scaling curves on the integrated GPU.}\label{fig:pareto}
+\end{figure*}
+
+\subsection{Multi-Resolution GPU Timing Comparison}
+
+We next evaluate runtime scaling across four standard viewports: $960\times 720$, $1280\times 960$, $1600\times 1200$, and $2048\times 1536$. Table~\ref{tab:multi_res_perf} reports off-screen OpenGL GPU Timer Query latencies on the NVIDIA GeForce RTX 5070 Ti discrete GPU and AMD Radeon integrated GPU. All tests use a fixed $320\times 240$ RGBA input in a standalone ModernGL context. Each rendering pass is timed with its own $\texttt{GL\_TIME\_ELAPSED}$ query, and per-frame pipeline latency is the sum of all pass times. Each configuration runs 30 warm-up frames and primes every query-pool object before recording 300 timed frames; query results are read back in two-frame batches without window swap or display presentation. Both benchmark suites execute the identical Pass~0 fragment shader ($640\times 960$ FBO): in the pre-primed pooled-query pipeline (Table~\ref{tab:multi_res_perf}), Pass~0 executes in 0.020--0.024~ms across viewports, whereas the standalone 4K diagnostic query (Table~\ref{tab:gpu_latency}) records 0.0746~ms due to unprimed per-frame query allocation and readback overhead.
+
+Table~\ref{tab:multi_res_perf} and Fig.~\ref{fig:pareto} illustrate how scaling latency depends on per-fragment workload distribution across viewport resolutions. Although CRT-Lottes executes in a single pass, evaluating multi-tap spatial reconstruction and shadow-mask modulation across every fragment of high-resolution viewports incurs high arithmetic demand. On the integrated GPU, its latency increases from 5.740~ms at $960\times 720$ to 25.778~ms at $2048\times 1536$, exceeding the 16.67~ms (60~FPS) threshold. Conversely, 11- to 12-pass pipelines (CRT-Royale at 14.315~ms, CRT-Guest-Dr-Venom at 8.778~ms) incur cumulative per-pass execution overhead. By restricting beam reconstruction to a source-locked intermediate buffer ($2W\times 4H$) in Pass~0 and reserving Pass~1 for screen-space aperture-grille modulation, Variant~C maintains the lowest execution latency across all test resolutions. It requires 0.061--0.155~ms on the discrete GPU ($1.8\times$--$3.7\times$ speedup over the three public baselines: $1.8\times$--$2.8\times$ over Guest/Royale and up to $3.7\times$ over Lottes) and 2.090--6.757~ms on the integrated GPU, sustaining over 148~FPS at $2048\times 1536$.
+
+\section{Ablation Studies and Model Representation Comparison}\label{sec:ablation}
+
+\subsection{Comparison of Representation Variants and Gain Sensitivity}\label{sec:ablation_variants}
+
+Table~\ref{tab:ablation_res} compares the four representation variants across the eight benchmark test stimuli (I1--I8). With only 13 calibrated coefficients and zero runtime weight textures, Variant~C attains the highest overall fidelity (28.239~dB PSNR and 0.93276 SSIM) alongside the lowest colorimetric error ($\Delta E_{00} = 3.604$), outperforming both the high-capacity neural shaders (Variants~A and B) and the uncalibrated baseline (Variant~D).
+
+\begin{table}[!htbp]
+\caption{Comparison of model representation variants across eight test stimuli (I1--I8; 7$\times$7, $\sigma=1.2$ prefiltered domain). Parameter counts are shown in parentheses; Variant~D sets dynamic gain $M(\mathbf{c}) \equiv 1.0$}\label{tab:ablation_res}
+\centering
+\footnotesize
+\spaceskip=1.4pt
+\setlength{\tabcolsep}{1.2pt}
+\renewcommand{\arraystretch}{1.52}
+\begin{tabular*}{\columnwidth}{@{\extracolsep\fill}lccc@{}}
+\toprule
+Variant & PSNR (dB) & SSIM & $\Delta E_{00}$ \\
+\midrule
+Variant A (4,803) & 27.69 $\pm$ 9.97 & 0.930 $\pm$ 0.056 & 3.84 $\pm$ 2.52 \\
+Variant B (4,803) & 27.58 $\pm$ 10.04 & 0.930 $\pm$ 0.057 & 3.93 $\pm$ 2.59 \\
+\textbf{Variant C (13)} & \textbf{28.24 $\pm$ 10.25} & \textbf{0.933 $\pm$ 0.055} & \textbf{3.60 $\pm$ 2.39} \\
+Variant D (0) & 25.29 $\pm$ 9.25 & 0.913 $\pm$ 0.077 & 5.42 $\pm$ 3.17 \\
+\botrule
+\end{tabular*}
+\footnotetext{\textit{Note}: Bold entries indicate optimal performance. Dispersion denotes population standard deviation across the eight benchmark stimuli ($N=8$, $\mathrm{ddof}=0$).}
+\end{table}
+
+To isolate the sources of reconstruction accuracy, we define Variant~D as an uncalibrated unit-gain baseline ($M(\mathbf{c}) \equiv 1.0$) with zero fitted gain parameters while retaining identical velocity modulation, blooming, and scanline envelopes. In calibrated Variant~C, the dynamic gain evaluated via Eqs.~\eqref{eq:my}--\eqref{eq:qc} across the entire RGB color cube $[0, 1]^3$ ranges strictly between $0.3493$ (pure black) and $0.3893$ (pure white) with a mean of $M_0 = 0.3671$ (std.\ $0.0069$, span $0.0400$). Setting $M \equiv 1.0$ in Variant~D introduces a $1.0 / 0.3671 \approx 2.72\times$ radiometric scaling mismatch against the calibrated pipeline, over-saturating highlight fragments and distorting tone curves. This explains the 2.95~dB PSNR drop and 50.3\% $\Delta E_{00}$ elevation in Variant~D.
+
+To further verify whether chromatic variation within $M(\mathbf{c})$ is essential, we conducted an ablation replacing $M(\mathbf{c})$ with the optimal constant scalar $M_0 = 0.3671$. Over the entire $[0, 1]^3$ gamut, the root-mean-square error between $M(\mathbf{c})$ and $M_0$ is merely $0.0068$ ($\approx 43.4\text{ dB}$ PSNR equivalent difference), and full-pipeline rendering differences remain within $0.05\text{ dB}$. This confirms that $M(\mathbf{c})$ functions as a subtle, bounded second-order colorimetric refinement ($\sim 10.9\%$ variation across the cube) rather than an aggressive dynamic modifier; the primary visual quality drivers are the continuous Gaussian beam profile and subpixel aperture-grille synthesis.
+
+\subsection{Paired Statistical Significance and Inductive Biases}\label{sec:ablation_stat}
+
+The substantial standard deviation in Table~\ref{tab:ablation_res} ($\approx 10\text{ dB}$) stems from content diversity across test stimuli---spanning 46.1~dB on sparse point impulses to 20.4~dB on grayscale stair patterns---rather than shader instability. A paired comparison between Variant~C and the 16-bit neural shader (Variant~A) demonstrates that Variant~C achieves higher PSNR on \textbf{all 8 out of 8 test stimuli (100\% win rate)}, yielding a mean paired gain of $+0.549 \pm 0.634\text{ dB}$ ($p = 0.0078 < 0.01$, two-sided Wilcoxon signed-rank test, $W=36$). Colorimetric accuracy similarly improves on 8/8 scenes, with a mean paired $\Delta E_{00}$ reduction of $-0.230 \pm 0.188$.
+
+This consistent paired advantage demonstrates that incorporating Gaussian decay and bounded modulation directly into the analytical formulation regularizes spatial reconstruction, avoiding the high-frequency quantization and overfitting artifacts observed in the coordinate MLPs.
+
+\subsection{Sensitivity to Prefilter Scale}\label{sec:ablation_prefilter}
+
+To assess the effect of spatial scale on metric evaluation, we compare Variants~A and C across three prefiltering scales on scenes I1--I8 against the reference generator (Table~\ref{tab:filter_sens}). While Gaussian prefiltering models human CSF contrast integration at standard viewing distances, it attenuates high-frequency subpixel stripe transitions. Across all three filter scales in Table~\ref{tab:filter_sens}, Variant~C consistently outperforms Variant~A, including in the unfiltered raw domain (23.816~dB vs.\ 23.538~dB PSNR; 0.68435 vs.\ 0.66692 SSIM). This confirms that the fidelity advantage persists across spatial scales rather than arising from high-frequency low-pass attenuation.
+
+\begin{table}[!htbp]
+\caption{Prefilter scale sensitivity analysis across eight test stimuli (I1--I8)}\label{tab:filter_sens}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\renewcommand{\arraystretch}{0.86}
+\begin{tabular*}{\columnwidth}{@{\extracolsep\fill}lcccc@{}}
+\toprule
+Domain & Method & PSNR (dB) & SSIM & $\Delta E_{00}$ \\
+\midrule
+Raw & Variant A & 23.538 & 0.66692 & 7.787 \\
+Raw & Variant C & 23.816 & 0.68435 & 7.622 \\
+3$\times$3, $\sigma=0.6$ & Variant A & 25.990 & 0.75632 & 5.351 \\
+3$\times$3, $\sigma=0.6$ & Variant C & 26.346 & 0.76879 & 5.186 \\
+7$\times$7, $\sigma=1.2$ & Variant A & 27.690 & 0.93026 & 3.835 \\
+7$\times$7, $\sigma=1.2$ & Variant C & 28.239 & 0.93276 & 3.604 \\
+\botrule
+\end{tabular*}
+\end{table}
+
+\subsection{Role of the Neural Prior and Sensor Alignment}\label{sec:ablation_scope}
+
+The choice to distill the 13 parameters from an offline neural surrogate stems from physical sensor noise characteristics. Microscopic sensor captures (\texttt{crt\_dataset\_32x32.npz}) exhibit optical diffraction, CMOS sensor readout noise, and irregular phosphor grain boundaries. The neural coordinate network acts as a continuous, noise-regularized implicit manifold prior: distilling the 13 analytical coefficients against this continuous representation yields 35.69~dB distillation PSNR while sustaining 12.84~dB physical sensor alignment (versus 12.87~dB for the teacher ensemble). Direct fitting to raw sensor captures without the neural reference was not separately benchmarked; baseline shaders are evaluated using their default presets without re-calibration.
+
+\subsection{Limitations and Future Work}\label{sec:limitations}
+
+Several scope boundaries define directions for future extension. First, our benchmarks focus on single-frame spatial emission and aperture-grille synthesis; extending the evaluation to temporal CRT phenomena such as inter-frame phosphor decay, refresh flicker, and interlaced field weaving (\textit{e.g.}, 480i) via previous-frame feedback is a natural continuation. Second, the current calibration targets standard 4:3 progressive 240p/480p signals ($320\times 240$ and $640\times 480$); extreme arcade aspect ratios or vertical TATE orientations may benefit from adaptive re-scaling of the beam aspect parameters $(s_{x,0}, s_{y,0})$. Third, while local PSF parameters are anchored by microscopic phosphor captures, full-screen macro evaluation uses a literature-calibrated forward reference model to provide deterministic pixel alignment free from camera-CRT shutter beating, lens distortion, and sensor-grid moir\'e.
+
+\section{Conclusions}\label{sec:conclusion}
+
+This paper presented a two-stage real-time CRT simulation pipeline driven by a 13-parameter closed-form PSF (Variant~C). By distilling an offline neural emission prior into an analytical formulation and separating beam reconstruction from aperture-grille synthesis, the pipeline eliminates runtime weight textures and avoids cumulative per-pass execution overhead. Across eight test scenes at native $960\times 720$, Variant~C achieves 28.239~dB PSNR and $\Delta E_{00} = 3.604$ under $7\times 7$ prefiltering (and 23.816~dB with $\Delta E_{00} = 7.622$ in the raw domain). Benchmark results show 0.6097~ms execution at 4K UHD on discrete graphics and $1.8\times$--$3.7\times$ speedups over the three public baseline shaders, sustaining over 148~FPS on integrated graphics at $2048\times 1536$ and providing a practical Pareto-optimal configuration for real-time display simulation.
+
+
+\backmatter
+
+\bmhead{Acknowledgements}
+The authors acknowledge the open-source computer graphics and emulation communities for their foundational discussions and reference implementations.
+
+\section*{Declarations}
+
+\begin{itemize}
+\item \textbf{Funding}: No specific grants or financial support were received for this work.
+\item \textbf{Conflict of interest/Competing interests}: The authors declare that they have no competing interests.
+\item \textbf{Ethics approval and consent to participate}: Not applicable.
+\item \textbf{Consent for publication}: Not applicable.
+\item \textbf{Data availability}: The standardized benchmark datasets and reference specification data are available from the corresponding author on reasonable request.
+\item \textbf{Materials availability}: Not applicable.
+\item \textbf{Code availability}: All real-time shader code, calibration scripts, reference models, and evaluation pipelines are openly accessible at \mbox{\href{https://github.com/086541/CRT-Imitate}{\texttt{https://github.com/086541/CRT-Imitate}}}.
+\item \textbf{Author contribution}: Conceptualization, Software, Methodology, Writing---Original Draft: S.Z. Supervision, Project administration, Writing---Review \& Editing: X.C. Investigation, Resources, Writing---Review \& Editing: K.N.
+\end{itemize}
+
+\renewcommand{\bibfont}{\footnotesize\linespread{0.92}\selectfont}
+\setlength{\bibsep}{1.5pt plus 0.5pt minus 0.3pt}
+\AddToHook{shipout/after}{\ifnum\value{page}=11 \balance \fi}
+\begingroup
+\def\UrlFont{\tiny\ttfamily}
+\interlinepenalty=10000
+\bibliography{references}
+\endgroup
+
+\end{document}
+

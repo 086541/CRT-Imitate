@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CRT Procedural Reference Model Specification",
+  "description": "Standardized nominal parameters and physical literature grounding for the 960x720 offline procedural CRT reference generator",
+  "version": "1.0.0",
+  "resolution": {
+    "input": [320, 240],
+    "output": [960, 720],
+    "scale_factor": 3,
+    "input_filter": "INTER_LINEAR",
+    "rationale": "3x native integer scaling provides the minimum alias-free grid for a 3-phase aperture grille. Linear filter models analog video amplifier bandwidth."
+  },
+  "stages": [
+    {
+      "stage_id": 1,
+      "name": "Signal Linearization and Luma Proxy",
+      "parameters": {
+        "gamma_in": 2.40,
+        "luma_weights": {
+          "R": 0.299,
+          "G": 0.587,
+          "B": 0.114
+        }
+      },
+      "references": [
+        {
+          "citation": "ITU-R BT.1886",
+          "doi": null,
+          "notes": "Reference electro-optical transfer function for flat panel displays used in HDTV studio production"
+        },
+        {
+          "citation": "Poynton (1998)",
+          "doi": "10.1117/12.320126",
+          "notes": "The rehabilitation of gamma"
+        },
+        {
+          "citation": "ITU-R BT.601-7",
+          "doi": null,
+          "notes": "Studio encoding parameters of digital television"
+        }
+      ]
+    },
+    {
+      "stage_id": 2,
+      "name": "Gaussian Scanlines and Astigmatic Beam Blooming",
+      "parameters": {
+        "sigma_base": 0.42,
+        "k_bloom": 0.18,
+        "p_bloom": 0.82,
+        "k_astig": 0.12,
+        "scanline_floor": 0.15
+      },
+      "formula": "sigma_y = (0.42 + 0.18 * Y^0.82) * (1.0 + 0.12 * y_norm^2); S(y) = 0.85 * exp(-0.5 * (dy / sigma_y)^2) + 0.15",
+      "references": [
+        {
+          "citation": "Weber (1964)",
+          "doi": null,
+          "notes": "The electron beam in a cathode-ray tube, Proc. IEEE 52(10):1229-1230"
+        },
+        {
+          "citation": "Compton & Weeks (2003)",
+          "doi": "10.1117/3.2265079",
+          "notes": "Image Performance in CRT Displays"
+        },
+        {
+          "citation": "Infante (1984)",
+          "doi": "10.1016/0141-9382(84)90003-8",
+          "notes": "Numerical methods for computing modulation transfer from CRT spot profile"
+        },
+        {
+          "citation": "Yoshida et al. (1977)",
+          "doi": "10.1109/TCE.1977.266795",
+          "notes": "A wide-deflection angle (114 deg) 20-inch color television picture tube"
+        },
+        {
+          "citation": "Barten (1999)",
+          "doi": "10.1117/3.353254",
+          "notes": "Contrast Sensitivity of the Human Eye and Its Effects on Image Quality"
+        }
+      ]
+    },
+    {
+      "stage_id": 3,
+      "name": "Trinitron Aperture Grille Mask Modulation",
+      "parameters": {
+        "grille_period": 3,
+        "phase_centers": [0.166667, 0.500000, 0.833333],
+        "sigma_mask": 0.17,
+        "base_transmittance": 0.75,
+        "modulation_depth": 0.70
+      },
+      "formula": "M_c(x) = 0.75 + 0.70 * [W_c(x) / sum(W_k(x))]",
+      "references": [
+        {
+          "citation": "Yoshida et al. (1974)",
+          "doi": "10.1109/TBTR1.1974.4557371",
+          "notes": "Achievement of high picture quality in Trinitron TV using velocity modulation"
+        },
+        {
+          "citation": "Ozawa & Hersh (1974)",
+          "doi": "10.1149/1.2401949",
+          "notes": "Optimum arrangement of phosphor particles for high-contrast cathode-ray tubes"
+        },
+        {
+          "citation": "Yen et al. (2006)",
+          "doi": "10.1201/9781420005233",
+          "notes": "Phosphor Handbook, 2nd Edition"
+        }
+      ]
+    },
+    {
+      "stage_id": 4,
+      "name": "Dual-Layer Optical Halation",
+      "parameters": {
+        "diffuse_kernel_size": 13,
+        "diffuse_sigma": 3.2,
+        "diffuse_weight": 0.050,
+        "tir_kernel_size": 21,
+        "tir_sigma": 6.5,
+        "tir_weight": 0.028,
+        "glass_refractive_index": 1.52
+      },
+      "formula": "I_total = I_beam + 0.050 * Gauss(13x13, 3.2) * I_beam + 0.028 * Gauss(21x21, 6.5) * I_beam",
+      "references": [
+        {
+          "citation": "Compton & Weeks (2003)",
+          "doi": "10.1117/3.2265079",
+          "notes": "Phosphor faceplate optical reflection and diffuse spread"
+        },
+        {
+          "citation": "Yen et al. (2006)",
+          "doi": "10.1201/9781420005233",
+          "notes": "Total internal reflection halo at the faceplate interface"
+        },
+        {
+          "citation": "TroggleMonkey (2014)",
+          "doi": null,
+          "notes": "crt-royale: A highly customizable CRT shader"
+        }
+      ]
+    },
+    {
+      "stage_id": 5,
+      "name": "Phosphor Luminescence Saturation and Output Encoding",
+      "parameters": {
+        "k_sat": 0.22,
+        "empirical_compensation_gain": 1.22,
+        "energy_conservation_gain": 1.22,
+        "gamma_out": 0.416667
+      },
+      "formula": "I_out = clip(255 * [1.22 * I_total / (1.0 + 0.22 * I_total)]^(1/2.40), 0, 255)",
+      "notes": "gamma_out represents inverse gamma exponent 1/2.40 = 0.416667; empirical_compensation_gain (legacy alias energy_conservation_gain) provides contrast compensation G_comp = 1.22",
+      "references": [
+        {
+          "citation": "Klaassen et al. (1990)",
+          "doi": "10.1016/0022-2313(90)90042-S",
+          "notes": "Degradation of phosphors under electron-beam bombardment"
+        },
+        {
+          "citation": "ITU-R BT.1886",
+          "doi": null,
+          "notes": "Standard inverse electro-optical transfer function"
+        }
+      ]
+    }
+  ],
+  "validation_checksums": {
+    "protocol": "SHA-256 of 960x720 24-bit PNG reference output",
+    "canonical_test_vectors": {
+      "I1_Grayscale_Stairs.png": "e3764de555b77d8b01a09ee182d94969b23b7532114d2908f4146b23f36b7d79",
+      "I2_Saturation_Gamut.png": "55e01f6321be8873ab13aba8c8f5766594d79eb72fff8b2089933e28635697f9",
+      "I3_Nyquist_Grid.png": "4451afc2250369edf4dd281e32fa068806b0e89e3c030910b7c2433712dc0372",
+      "I4_Impulse_Points.png": "34107cc1ebe5161594d6058afbe21e3ace6c52f4d61aa7cb6daafd0155ae54f7",
+      "I5_Low_Luminance_Ramp.png": "2fd788040c8f0738dd0fa7d75dd9400d9640f02b859d7d8fe2c41373e20f4bac",
+      "I6_Full_Color_Ramps.png": "ba424404663d4493c7a4c562e95e285b77f7a45e89c6677a6dd1f9608e7ffa4e",
+      "I7_Diagonal_Crosshatch.png": "28908678d51c30ae0363d32a4d75639108c76adb017f37c9d2ed3f66da04b7b2",
+      "I8_Synthetic_Text_UI.png": "86a636c4cf7a87d8e0d8f670eef7afee3ea4abe345309d4da1ee0400ab893288"
+    }
+  }
+}

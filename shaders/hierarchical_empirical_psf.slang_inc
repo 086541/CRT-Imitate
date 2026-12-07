@@ -1,0 +1,32 @@
+// CRT-Imitate: Data-Driven Hierarchical Empirical PSF (Pass 0 Distilled Shader)
+// Mathematical Paradigm:
+//   T(c, dx, dy) = clamp( B(dx, dy; L) * M(c) * max(0.0, 1.0 + R(c, dx, dy)), 0.0, 1.0 )
+// Features: 0 Texture Lookups, Asymptotically Vanishing Far Field, 4K Microsecond Budget
+float evaluate_hierarchical_empirical_psf(vec3 c_rgb, float dx, float dy)
+{
+    // 1. Color Representation Decomposition
+    float L = 0.299 * c_rgb.r + 0.587 * c_rgb.g + 0.114 * c_rgb.b;
+    float S = max(max(c_rgb.r, c_rgb.g), c_rgb.b) - min(min(c_rgb.r, c_rgb.g), c_rgb.b);
+    float C_sym = c_rgb.r * c_rgb.g + c_rgb.g * c_rgb.b + c_rgb.b * c_rgb.r;
+
+    // 2. Spatial Physical Kernel Layer B(dx, dy; L)
+    float sig_x = clamp(0.40403 + 0.07451 * L, 0.20, 0.80);
+    float sig_y = clamp(0.50170 + 0.19641 * pow(max(L, 0.0), 0.55), 0.20, 0.80);
+    float r2_aniso = (dx * dx) / (sig_x * sig_x) + (dy * dy) / (sig_y * sig_y);
+    float B = exp(-0.5 * r2_aniso);
+
+    // 3. Bounded Color Modulation Layer M(c) = sigmoid(q(c))
+    float q = (-0.62228) + (0.05923) * L + (-0.02237) * (L * L) 
+            + (0.07096) * S + (-0.04938) * (S * S) + (0.04504) * C_sym;
+    float M = 1.0 / (1.0 + exp(-clamp(q, -10.0, 10.0)));
+
+    // 4. Multiplicative Relative Residual Layer max(0.0, 1 + R(c, dx, dy))
+    float x2 = dx * dx;
+    float y2 = dy * dy;
+    float r2 = x2 + y2;
+    float R = (0.09670) * L * x2 + (0.33205) * L * y2 + (-0.19722) * S * r2;
+    float mod = max(0.0, 1.0 + R);
+
+    // 5. Bounded Radiometric Transmission (Guaranteed Zero Far Field)
+    return clamp(B * M * mod, 0.0, 1.0);
+}

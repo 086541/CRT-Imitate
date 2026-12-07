@@ -1,0 +1,22 @@
+[
+  [
+    "fig1.png",
+    "CRT PSF teacher-network architecture and training pipeline for joint color-space and spatial modulation. The six-dimensional feature input based on ITU-R BT.601, anisotropic physical spot base, MLP backbone, and composite reconstruction loss are shown."
+  ],
+  [
+    "fig2.png",
+    "Microscopic optical acquisition and perspective-homography calibration workflow. (a) Dark-room microscopic view of the locally excited physical field; (b) subpixel localization of four viewport control points; (c) homography back-projection and grid alignment; (d) rectified core physical-emission slice (P0)."
+  ],
+  [
+    "fig3.png",
+    "Vertical spatial profiles of the physical spot and dynamic nonlinear modulation response curves. (a) Vertical cross-section at x=0: comparison of the teacher-network ensemble prior, our hierarchical empirical equation (Variant C), a single-variable baseline, and a fixed-gain static analytical baseline (Variant D); (b) nonlinear saturation response of central emission intensity versus input energy."
+  ],
+  [
+    "fig4.png",
+    "Five-method microscopic rendering comparison for a typical 240p retro-game scene (Sonic the Hedgehog, Genesis 320×240; © SEGA 1991, included under fair use for comparative academic critique). The top row shows full-frame views; the lower crops compare the original input, CRT-Lottes, CRT-Royale, CRT-Guest-Dr-Venom, and our hierarchical closed-form solution (Variant C)."
+  ],
+  [
+    "fig5.png",
+    "Cross-benchmark latency--quality trade-offs and multi-resolution scaling characteristics. (a) Quality--Latency: Discrete GPU; (b) Scaling: Discrete GPU; (c) Quality--Latency: Integrated GPU; (d) Scaling: Integrated GPU."
+  ]
+]
