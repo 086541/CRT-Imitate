@@ -6,7 +6,7 @@
 > **论文题目**：*Two-Stage Real-Time CRT Simulation via a Neural-Prior-Guided Analytical PSF*  
 > **中文题目**：*基于神经先验引导解析点扩散函数的两阶段实时 CRT 显示模拟*
 
-真实显像管（CRT）物理采样驱动的神经点扩散函数（PSF）先验、分层经验解析公式与高保真超低开销实时着色器实现。
+显像管（CRT）物理采样驱动的神经点扩散函数（PSF）先验、分层经验解析公式与高保真超低开销实时着色器实现。
 
 ---
 
